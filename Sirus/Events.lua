@@ -250,6 +250,7 @@ end
 local function dispatch(_,event,...)
 	if event=="PLAYER_LOGIN" then
 		BigWigs:Enable()
+		R:LoadSettings()
 		if C.RegisterAddonMessagePrefix then C.RegisterAddonMessagePrefix(prefix) listen("CHAT_MSG_ADDON") end
 		R.ready=true
 		R:Zone()

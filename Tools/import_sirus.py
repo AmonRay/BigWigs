@@ -80,12 +80,15 @@ def pack(name, meta, files):
     audit = []
     for path in files:
         data = read(path)
-        # Exclude two DBM-only window implementations. No timer logic lives here.
-        if path.name in ('LichKingFrame.lua','KalecgosFrame.lua'):
-            assert not re.search(r':New\w*Timer\(|DBT:|:Start\(', active(data))
-            continue
         rel = path.relative_to(next(p for p in path.parents if p.name == name)).as_posix()
         audit.append((name+'/'+rel, digest(path)))
+        # DBM's two XML widgets track durations directly, outside NewTimer.
+        if path.name in ('LichKingFrame.lua','KalecgosFrame.lua'):
+            source = active(data)
+            boss = re.search(r'DBM:GetModByName\("(\w+)"\)', source)[1]
+            seconds, = re.findall(r'^\s*timer\s*=\s*(\d+)\s*$', source, re.M)
+            rows.append(f'\n-- {rel}\nDBM:GetModByName({lua(boss)}).targetDuration = {int(seconds)}\n')
+            continue
         # Keep each file's original varargs, private locals, event callbacks and early returns.
         rows.append('\n-- '+rel+'\ndo\nlocal function loadModule(...)\n')
         rows.append('\n'.join(line.rstrip() for line in data.splitlines()))

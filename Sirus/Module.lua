@@ -208,7 +208,38 @@ function M:GetIcon(name)
 	local unit=R:GetRaidUnitId(name) or name
 	if unit then return GetRaidTargetIndex(unit) end
 end
-function M:AddBoolOption(key,default) self.Options[key] = default ~= false end
+local frameOptions={ShowFrame=true,FrameUpwards=true,FrameLocked=true,FrameClassColor=true}
+function M:Setting(key,label,default,group)
+	self.settings=self.settings or {}
+	self.settings[key]={label=label,default=default,group=group}
+	self.Options[key]=default
+end
+function M:AddBoolOption(key,default)
+	if frameOptions[key] and (self.id=="Kal" or self.id=="LichKing") then
+		self:Setting(key,self.localization.options[key],default~=false,"frame")
+	else
+		self.Options[key]=default~=false
+	end
+end
+function M:ApplySetting(key,value)
+	self.Options[key]=value
+	if key=="ShowFrame" and not value then self:DestroyFrame()
+	elseif self.targetPanel then self:UpdateColors() end
+end
+function R:LoadSettings()
+	for _,m in ipairs(self.list) do
+		if m.settings and m.bw.db then
+			local profile=m.bw.db.profile
+			profile.sirusOptions=profile.sirusOptions or {}
+			for key,rule in pairs(m.settings) do
+				local value=profile.sirusOptions[key]
+				if value==nil then value=rule.default end
+				m:ApplySetting(key,value)
+			end
+		end
+	end
+end
+C.RegisterMessage(R,"BigWigs_ProfileUpdate","LoadSettings")
 function M:AddDropdownOption(key, _, default) self.Options[key] = default end
 function M:AddSpeedClearOption(_, default) self:AddBoolOption("SpeedClearTimer", default) end
 function M:AddRangeFrameOption(_,_,default) self:AddBoolOption("RangeFrame",default) end
@@ -218,7 +249,7 @@ local function ignore() end
 for _,name in ipairs({"SetRevision","SetMinSyncRevision","SetUsedIcons","SetModelID","SetModelScale","SetModelOffset",
 	"SetDetectCombatInVehicle","SetBossHPInfoToHighest","SetBossHealthInfo","AddTimerLine","AddMiscLine","GroupSpells",
 	"AddButton","AddArrowOption","AddInfoFrameOption","AddNamePlateOption","AddSetIconOption","EnableWBEngageSync",
-	"SetIcon","RemoveIcon","SetSortedIcon","ScanForMobs","ClearIcons","CreateFrame","DestroyFrame","AddEntry","RemoveEntry"}) do
+	"SetIcon","RemoveIcon","SetSortedIcon","ScanForMobs","ClearIcons"}) do
 	M[name] = ignore
 end
 R.Debug,R.SendVariableInfo,R.CancelBuff = ignore,ignore,ignore

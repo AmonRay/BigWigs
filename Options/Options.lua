@@ -45,6 +45,33 @@ local function encounter(m)
 		if key:find("^timer_") then label="|cff55cfff"..label.."|r" end
 		panel.args["entry"..i]=toggle(key,label,i)
 	end
+	local function setting(key,rule)
+		local label=rule.label
+		if not label or label==key then
+			local titles={
+				ShowFrame=ru and "Показывать список целей" or "Show targets",
+				FrameUpwards=ru and "Добавлять строки вверх" or "Grow upwards",
+				FrameLocked=ru and "Закрепить окно" or "Lock frame",
+				FrameClassColor=ru and "Цвета классов" or "Class colors",
+			}
+			label=titles[key] or key
+		end
+		return {type="toggle",width="full",name=label,order=rule.group=="frame" and 0 or 10000,
+			get=function() return not not m.Options[key] end,
+			set=function(_,value)
+				m.bw.db.profile.sirusOptions[key]=value
+				m:ApplySetting(key,value)
+			end}
+	end
+	for key,rule in pairs(m.settings or {}) do panel.args["sirus_"..key]=setting(key,rule) end
+	if m.targetDuration then
+		panel.args.preview={type="execute",name=ru and "Показать или скрыть окно" or "Toggle frame preview",order=0.1,
+			disabled=function() return m.inCombat or not m.Options.ShowFrame end,
+			func=function()
+				if m.targetPanel and m.targetPanel:IsShown() then m:DestroyFrame()
+				else m:AddEntry(UnitName("player"),m.id=="Kal" and select(2,UnitClass("player")) or 1,select(2,UnitClass("player"))) end
+			end}
+	end
 	return panel
 end
 function opts:Build()
@@ -68,7 +95,7 @@ function opts:Build()
 		local list=group(p.name,i)
 		local parent=p.kind=="RAID" and raids or party
 		for j,m in ipairs(p.modules) do
-			if #m.keys>0 then
+			if #m.keys>0 or m.settings then
 				local tab=p.kind=="PARTY" and m.tab and p.subTabs[m.tab]
 				local page=list
 				if tab then

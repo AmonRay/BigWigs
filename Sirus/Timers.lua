@@ -193,6 +193,7 @@ function T:UpdateName(name)
 end
 function T:SetColor() end
 function M:Stop()
+	self:DestroyFrame()
 	self:Unschedule()
 	for notice in pairs(self.combined) do notice.targets=nil end
 	wipe(self.combined)

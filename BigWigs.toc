@@ -38,6 +38,7 @@ Sirus\Roles.lua
 Sirus\Localization.lua
 Sirus\Timers.lua
 Sirus\Warnings.lua
+Sirus\Targets.lua
 Sirus\Events.lua
 Options\Options.lua
 

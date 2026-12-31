@@ -540,6 +540,9 @@ end
 loadModule(pack.modId, pack.private)
 end
 
+-- KalecgosFrame.lua
+DBM:GetModByName("Kal").targetDuration = 60
+
 -- Brutallus.lua
 do
 local function loadModule(...)

@@ -4815,6 +4815,9 @@ end
 loadModule(pack.modId, pack.private)
 end
 
+-- TheFrozenThrone/LichKingFrame.lua
+DBM:GetModByName("LichKing").targetDuration = 35
+
 -- TheFrozenThrone/Jaina.lua
 do
 local function loadModule(...)

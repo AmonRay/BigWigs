@@ -133,6 +133,25 @@ assert(BigWigsOptions:IsOpen())
 SlashCmdList.lw("")
 advance(0.1)
 assert(not BigWigsOptions:IsOpen())
+for id,duration in pairs({Kal=60,LichKing=35}) do
+	local m=assert(R.mods[id])
+	assert(m.targetDuration==duration)
+	m:CreateFrame()
+	m:AddEntry("Tester",id=="Kal" and "MAGE" or 1,"MAGE",8)
+	local panel=m.targetPanel
+	assert(panel.byName.Tester.expires==now+duration)
+	advance(2)
+	m:AddEntry("Tester",id=="Kal" and "MAGE" or 1,"MAGE",8)
+	assert(#panel.rows==1 and panel.byName.Tester.expires==now+duration)
+	advance(duration-1)
+	assert(panel.byName.Tester)
+	advance(1)
+	assert(#panel.rows==0 and not panel.byName.Tester)
+	m:AddEntry("Second","MAGE")
+	m:RemoveEntry("Second")
+	m:DestroyFrame()
+	assert(not panel:IsShown() and #panel.rows==0)
+end
 local count,errors,timers=0,0,0
 local restricted=false
 for _,m in ipairs(R.list) do
