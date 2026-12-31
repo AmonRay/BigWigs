@@ -50,7 +50,11 @@ function fire(event,...) for i=1,#frames do local f=frames[i] if f.events[event]
 now=100
 function advance(t)
 	now=now+t
-	for i=1,#frames do local f=frames[i] if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f,t) end end
+	for i=1,#frames do
+		local f=frames[i]
+		if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f,t) end
+		if f.playing and f.scripts.OnLoop then f.scripts.OnLoop(f) end
+	end
 end
 function GetTime() return now end
 function geterrorhandler() return function(e) error(e,2) end end
@@ -116,3 +120,6 @@ function GetSpecialization() return 1 end
 function GetInventorySlotInfo() return 10 end GetInventoryItemLink=noop function GetNumSpellTabs() return 0 end GetSpellTabInfo=noop GetSpellBookItemName=noop GetSpellBookItemInfo=noop UnitCanAttack=no UnitCanAssist=yes IsSpellInRange=noop CheckInteractDistance=no
 methods.RegisterCustomEvent=methods.RegisterEvent methods.UnregisterCustomEvent=methods.UnregisterEvent
 HasPetSpells=noop
+function methods:Play() self.playing=true end
+function methods:Stop() self.playing=false end
+function methods:IsPlaying() return self.playing end

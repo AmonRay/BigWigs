@@ -4,7 +4,6 @@
 
 local plugin, L = BigWigs:NewPlugin("Bars", {
 	"db",
-	"SendCustomBarToGroup",
 })
 if not plugin then return end
 

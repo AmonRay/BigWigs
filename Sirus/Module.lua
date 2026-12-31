@@ -198,6 +198,10 @@ function M:CheckNearby(name,range)
 	local lo, hi = LibStub("LibRangeCheck-2.0"):GetRange(unit)
 	return (hi or lo or 1000) <= (range or 10)
 end
+function M:GetIcon(name)
+	local unit=R:GetRaidUnitId(name) or name
+	if unit then return GetRaidTargetIndex(unit) end
+end
 function M:AddBoolOption(key,default) self.Options[key] = default ~= false end
 function M:AddDropdownOption(key, _, default) self.Options[key] = default end
 function M:AddSpeedClearOption(_, default) self:AddBoolOption("SpeedClearTimer", default) end
