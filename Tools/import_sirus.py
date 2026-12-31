@@ -9,7 +9,6 @@ from pathlib import Path
 from shutil import copyfile
 
 ROOT = Path(__file__).resolve().parents[2]
-BW, LW = ROOT / 'BigWigs', ROOT / 'LittleWigs'
 HEADER = '-- Adapted for BigWigs sirus-reborn from DBM_For_Sirus by Accidev and contributors. See DBM-license.txt.\n'
 def put(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -26,7 +25,7 @@ def lua(value):
 def active(text):
     return re.sub(r'--\[\[.*?\]\]|--[^\n]*', '', text, flags=re.S)
 
-def locales(core):
+def locales(core,bw):
     out = [HEADER,'local DBM = BigWigs.Sirus\nlocal DBM_CORE_L, DBM_COMMON_L = DBM.L, DBM.CL\n']
     for lang in ['en', 'ru']:
         text = read(core / f'localization.{lang}.lua')
@@ -42,7 +41,7 @@ def locales(core):
     out.append(read(core / 'modules/objects/Localization.lua'))
     out.append('\nlocal function dungeon(...)\n'+read(core / 'modules/Dungeons.lua').replace(
         'C_ChallengeMode.GetActiveChallengeMapID()', 'DBM:ChallengeID(mod, id)')+'\nend\ndungeon("BigWigs", DBM)\n')
-    put(BW / 'Sirus/Localization.lua',''.join(out))
+    put(bw / 'Sirus/Localization.lua',''.join(out))
     # Retain the WotLK specializations and shared spec IDs from Sirus.
     raw = active(read(core / 'modules/SpecRole.lua'))
     rows = [HEADER,'local specRoleTable = {\n']
@@ -52,10 +51,10 @@ def locales(core):
     rows.append('}\n')
     rows += [s+'\n' for s in re.findall(r'specRoleTable\[\d+\] = specRoleTable\[\d+\]',raw)]
     assert len(rows)>20
-    put(BW / 'Sirus/Roles.lua',''.join(rows)+'BigWigs.Sirus.specs = specRoleTable\n')
+    put(bw / 'Sirus/Roles.lua',''.join(rows)+'BigWigs.Sirus.specs = specRoleTable\n')
     source = ['localization.en.lua','localization.ru.lua','commonlocal.en.lua','commonlocal.ru.lua',
               'modules/objects/Localization.lua','modules/Dungeons.lua','modules/SpecRole.lua']
-    put(BW / 'DBM-core.sha256',''.join(f'{digest(core/name)}  DBM-Core/{name}\n' for name in source))
+    put(bw / 'DBM-core.sha256',''.join(f'{digest(core/name)}  DBM-Core/{name}\n' for name in source))
 
 def pack(name, meta, files):
     def field(key, ru=False):
@@ -93,10 +92,11 @@ def pack(name, meta, files):
         rows.append('\nend\nloadModule(pack.modId, pack.private)\nend\n')
     return ''.join(rows),audit
 
-def main(db,commit):
+def main(db,commit,root=ROOT):
+    bw,lw=root/'BigWigs',root/'LittleWigs'
     core = db/'DBM-Core'
     assert (core/'DBM-Core.toc').is_file(), db
-    todo = {BW:[],LW:[]}
+    todo = {bw:[],lw:[]}
     for toc in sorted(db.glob('DBM-*/*.toc')):
         meta = dict(re.findall(r'^## (.+?): *(.*)$', read(toc), re.M))
         kind = meta.get('X-DBM-Mod-Type')
@@ -104,12 +104,12 @@ def main(db,commit):
             continue
         paths = [toc.parent / s.strip() for s in read(toc).splitlines()
                  if s.strip().lower().endswith('.lua') and not s.strip().startswith('#')]
-        target = BW if kind=='RAID' else LW
+        target = bw if kind=='RAID' else lw
         data,audit = pack(toc.stem,meta,paths)
         audit.append((toc.relative_to(db).as_posix(),digest(toc)))
         todo[target].append((toc.stem[4:]+'.lua',data,audit))
     assert all(todo.values())
-    locales(core)
+    locales(core,bw)
     for folder,packs in todo.items():
         dest = folder/'Encounters'
         copyfile(core/'license.txt',folder/'DBM-license.txt')

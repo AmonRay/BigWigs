@@ -4,6 +4,8 @@ import sys
 sys.dont_write_bytecode=True
 from dbm_source import digest, revision, snapshot
 from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 import xml.etree.ElementTree as ET
 
@@ -58,6 +60,22 @@ def verify_dbm(db):
                 assert digest(db/path)==expected, path
                 n += 1
     print('DBM source files verified:',n)
+    # Checking the input hashes alone would not detect a hand-edited timer.
+    # Generate a second copy, including TOC entries, away from both checkouts.
+    from import_sirus import main as generate
+    with TemporaryDirectory(prefix="bigwigs-verify-") as name:
+        target = Path(name)
+        for addon in ("BigWigs", "LittleWigs"):
+            (target/addon).mkdir()
+            toc = SOURCES[addon]/(addon+".toc")
+            copyfile(toc,target/addon/toc.name)
+        generate(db,revision(SOURCES['BigWigs']/'BigWigs.toc'),target)
+        for f in target.rglob('*'):
+            if f.is_file():
+                rel=f.relative_to(target)
+                if digest(f)!=digest(ROOT/rel):
+                    raise ValueError(f'Generated content differs from DBM: {rel}')
+        print("Regenerated encounter files, locales, roles and manifests match")
 
 def build(files):
     out = ROOT/'sirus-reborn.zip'
