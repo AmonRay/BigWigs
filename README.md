@@ -31,7 +31,7 @@
 
 | Библиотека | Решение |
 | --- | --- |
-| LibCandyBar-3.0 | Добавлена в форк InnK-Libs для отрисовки таймеров. [PR в reborn](https://github.com/InnK-Addons/InnK-Libs/pull/1) |
+| InnK-FW-TimerBar | Полосы на базе LibCandyBar-3.0 через `InnKFW.UI.TimerBars`. Обновляйте BigWigs вместе с !InnK-Libs. [PR в reborn](https://github.com/InnK-Addons/InnK-Libs/pull/1) |
 | LibSpecialization | Используются API клиента и LibGroupTalents-1.0 из InnK-Libs |
 | LibKeystone, LibLatency, LibDurability, LibDDI-1.0 | Не используются после удаления соответствующих функций и замены интерфейса настроек. Ключи Sirus обрабатывает LittleWigs |
 

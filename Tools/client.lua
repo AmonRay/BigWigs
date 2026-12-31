@@ -122,4 +122,5 @@ methods.RegisterCustomEvent=methods.RegisterEvent methods.UnregisterCustomEvent=
 HasPetSpells=noop
 function methods:Play() self.playing=true end
 function methods:Stop() self.playing=false end
+methods.Pause=methods.Stop
 function methods:IsPlaying() return self.playing end

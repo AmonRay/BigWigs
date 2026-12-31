@@ -1,0 +1,38 @@
+-- Exercise the public FW factory before any BigWigs code has loaded.
+local bars = InnKFW.UI.TimerBars
+assert(bars == LibStub("InnK-FW-TimerBar"))
+assert(not LibStub("LibCandyBar-3.0", true))
+local events, owner = 0, {}
+local texture = "Interface\\TargetingFrame\\UI-StatusBar"
+local first = bars:New(texture, 120, 16)
+local second = bars:New(texture, 160, 20)
+assert(first ~= second)
+bars.RegisterCallback(owner, "LibCandyBar_Stop", function(event, bar)
+	assert(event == "LibCandyBar_Stop" and (bar == first or bar == second))
+	events = events + 1
+	bar:Stop() -- A nested stop must not re-fire the callback.
+end)
+first:Set("owner", owner)
+first:SetDecimalsThreshold(3)
+first:SetDuration(5, true)
+first:Start()
+second:SetDuration(2)
+second:Start()
+advance(1)
+first:Pause()
+advance(2)
+assert(events == 1 and not second:IsShown() and first:GetRemainingTime() == 4)
+first:Resume()
+advance(1)
+assert(first:GetRemainingTime() == 3)
+first:Stop()
+first:Stop()
+assert(events == 2 and not first:IsShown())
+bars.UnregisterCallback(owner, "LibCandyBar_Stop")
+local reused = bars:New(texture, 100, 10)
+assert(reused == first or reused == second)
+assert(not reused:Get("owner") and not reused.decimals and not reused.isApproximate)
+reused:SetDuration(1)
+reused:Start()
+advance(1)
+assert(events == 2 and not reused:IsShown())

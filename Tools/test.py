@@ -21,12 +21,17 @@ def run(locale, little=True):
         return lua.compile(f.read_text('utf-8-sig'), name='@'+f.name)(*args)
     load(tests/'client.lua')
     enabled={'LibStub','CallbackHandler-1.0','AceDB-3.0','AceDBOptions-3.0','AceTimer-3.0','LibSharedMedia-3.0',
-             'LibSpellRange-1.0','LibRangeCheck-2.0','LibDataBroker-1.1','LibDBIcon-1.0','LibCandyBar-3.0','LibSink-2.0','AceGUI-3.0','AceConfig-3.0'}
+             'LibSpellRange-1.0','LibRangeCheck-2.0','LibDataBroker-1.1','LibDBIcon-1.0','LibSink-2.0','AceGUI-3.0','AceConfig-3.0'}
+    # Use one private namespace for FW init, its timer factory and public API.
+    fw=lua.eval('{Pool={}, CLEU={}, UI={}}')
     for f in scripts(lib/'!InnK-Libs.toc'):
         lua.compile(f.read_text('utf-8-sig'), name='@'+f.name)
         if any(name in f.parts for name in enabled) and f.stem!='AceConfigCmd-3.0':
             if f.stem=='AceConfig-3.0': continue
             load(f,'!InnK-Libs',lua.table())
+        elif f.relative_to(lib).as_posix() in ('FW/Init.lua','FW/Libs/InnK-FW-TimerBar.lua','FW/API.lua'):
+            load(f,'!InnK-Libs',fw)
+    load(tests/'timerbars.lua')
     for name in (['BigWigs','LittleWigs'] if little else ['BigWigs']):
         ns=lua.table()
         for f in scripts(root/name/(name+'.toc')): load(f,name,ns)

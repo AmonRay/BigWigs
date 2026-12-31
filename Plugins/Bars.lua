@@ -17,7 +17,15 @@ local currentBarStyler = nil
 
 local bwTooltip = BigWigsAPI.GetTooltip()
 local colors = nil
-local candy = LibStub("LibCandyBar-3.0")
+-- A standalone legacy InnK-FW keeps its own UI table. The shared factory
+-- is still available from !InnK-Libs under its framework-specific name.
+local candy = InnKFW and InnKFW.UI and InnKFW.UI.TimerBars or LibStub("InnK-FW-TimerBar", true)
+if not candy then
+	-- Support the previous sirus-reborn package during a rolling update.
+	local previous = LibStub("LibCandyBar-3.0", true)
+	if previous and previous.barPrototype and previous.barPrototype.SetDecimalsThreshold then candy = previous end
+end
+assert(candy, "BigWigs sirus-reborn requires !InnK-Libs with InnK-FW-TimerBar")
 local LibSharedMedia = LibStub("LibSharedMedia-3.0")
 local FONT = LibSharedMedia.MediaType and LibSharedMedia.MediaType.FONT or "font"
 local STATUSBAR = LibSharedMedia.MediaType and LibSharedMedia.MediaType.STATUSBAR or "statusbar"
