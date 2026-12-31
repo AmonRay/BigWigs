@@ -156,6 +156,27 @@ for id,duration in pairs({Kal=60,LichKing=35}) do
 	m:DestroyFrame()
 	assert(not panel:IsShown() and #panel.rows==0)
 end
+-- Exercise the imported handlers, including the first target and a zone exit.
+do
+	local kal,lk=R.mods.Kal,R.mods.LichKing
+	enter("Sunwell Plateau",847,580,"raid",4,24850)
+	assert(kal.inCombat and kal.targetPanel:IsShown())
+	spell("SPELL_AURA_APPLIED",46021)
+	assert(kal.targetPanel.byName["Tester (0)"].expires==now+60)
+	enter("Icecrown Citadel",605,631,"raid",3,36597)
+	assert(not kal.targetPanel:IsShown() and #kal.targetPanel.rows==0)
+	if not lk.inCombat then R:StartCombat(lk,0,true) end
+	local vehicle,roster=UnitInVehicle,GetRaidRosterInfo
+	function UnitInVehicle(u) return u=="player" end
+	function GetRaidRosterInfo() return "Tester",0,3,80,"Mage","MAGE" end
+	spell("SPELL_SUMMON",69037)
+	assert(lk.targetPanel.byName.Tester.expires==now+35)
+	fire("UNIT_EXITING_VEHICLE","player")
+	assert(not lk.targetPanel.byName.Tester)
+	UnitInVehicle,GetRaidRosterInfo=vehicle,roster
+	enter("Capital",0,0,"none",0,nil)
+	assert(not lk.targetPanel:IsShown())
+end
 -- Verify actual marker ownership, roster order, expiry and permission checks.
 do
 	local mod=R.mods.LordMarrowgar
@@ -181,6 +202,15 @@ do
 	assert(marks.player==6)
 	advance(2.1)
 	assert(not marks.player)
+	local attack=UnitCanAttack
+	UnitCanAttack=yes
+	npc=36612
+	mod:ScanForMobs(36612,2,8,1,0.2,2,"SetIconOnImpale")
+	assert(marks.target==8)
+	mod:ClearIcons()
+	assert(not marks.target)
+	npc=nil
+	UnitCanAttack=attack
 	function UnitIsGroupLeader() return false end
 	mod:SetIcon("Tester",1)
 	assert(not marks.player)
