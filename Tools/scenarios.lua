@@ -156,6 +156,33 @@ for id,duration in pairs({Kal=60,LichKing=35}) do
 	m:DestroyFrame()
 	assert(not panel:IsShown() and #panel.rows==0)
 end
+-- Player choices must not leak into another AceDB profile.
+do
+	local function find(group,key)
+		if not group.args then return end
+		if group.args[key] then return group.args[key] end
+		for _,node in pairs(group.args) do
+			if type(node)=="table" and node.type=="group" then
+				local result=find(node,key)
+				if result then return result end
+			end
+		end
+	end
+	local ui=BigWigsOptions.config.args.raids
+	local flag=assert(find(ui,"sirus_RemoveImmunes"))
+	local marker=assert(find(ui,"sirus_SetIconOnImpale"))
+	assert(not flag.get() and marker.disabled())
+	local db=BigWigsLoader.db
+	local original=db:GetCurrentProfile()
+	flag.set(nil,true)
+	assert(R.mods.LichKing.Options.RemoveImmunes)
+	db:SetProfile("test-only")
+	assert(not flag.get())
+	db:SetProfile(original)
+	assert(flag.get())
+	flag.set(nil,false)
+	assert(not flag.get())
+end
 -- Exercise the imported handlers, including the first target and a zone exit.
 do
 	local kal,lk=R.mods.Kal,R.mods.LichKing
