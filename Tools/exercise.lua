@@ -36,7 +36,7 @@ function UnitGUID(u)
 	return unitGUID(u)
 end
 function GetRaidRosterInfo(i) return UnitName("raid"..i),0,math.ceil(i/5),80,"Mage","MAGE",zone,true,false end
-local fail,done={},0
+local fail,done,handled,unhandled={},0,0,{}
 local function check(m,fn,...)
 	local ok,err=pcall(fn,...)
 	if not ok then fail[err]=m.id end
@@ -57,6 +57,11 @@ for mode=1,2 do
 		zone=pack.zone[ix] or pack.zone[1] or "Capital"
 		diff=m.challengeID and 3 or kind=="raid" and (mode==1 and 4 or 6) or mode
 		map,instance,size=pack.mapId[ix] or pack.mapId[1],done+10000,kind=="raid" and 25 or 5
+		-- World events can override the pack's default map with SetZone.
+		if pack.kind=="OTHER" and #m.zones==1 then
+			map=m.zones[1]
+			zone=pack.zone[#pack.zone]
+		end
 		npc=m.creatureId or 99999
 		fighting=false
 		now=now+120
@@ -65,10 +70,28 @@ for mode=1,2 do
 		for _,set in ipairs({m.events,m.combatEvents}) do
 			for event,ids in pairs(set) do
 				if event:match("^SPELL_") then
+					local original=m[event]
+					local passed
+					if original then
+						m[event]=function(...)
+							passed=true
+							return original(...)
+						end
+					end
 					for id in pairs(ids) do
+						-- A terminal cast (e.g. Valithria 71189) may end combat.
+						-- Resume on a new pull before probing unrelated event IDs.
+						if m.combat and not m.inCombat then
+							now=now+120
+							check(m,R.StartCombat,R,m,0,true)
+						end
+						passed=false
 						done=done+1
 						check(m,fire,"COMBAT_LOG_EVENT_UNFILTERED",now,event,false,UnitGUID("target"),"Boss",0x840,0,UnitGUID("player"),"Tester",0x401,0,id,GetSpellInfo(id),1,event:find("AURA") and "DEBUFF" or 10000,3)
+						if passed then handled=handled+1
+						else unhandled[m.id.." "..event]=original and "zone or mode" or "no handler" end
 					end
+					m[event]=original
 				elseif event=="UNIT_HEALTH" then check(m,fire,event,"target") end
 			end
 		end
@@ -78,5 +101,10 @@ for mode=1,2 do
 end
 local errors=0
 for err,id in pairs(fail) do print("FAIL",id,err) errors=errors+1 end
-print("TEST synthetic events",done,"errors",errors)
-assert(errors==0)
+print("TEST synthetic events",done,"dispatched",handled,"errors",errors)
+local index=0
+for id,reason in pairs(unhandled) do
+	index=index+1
+	if index<=10 then print("WARN",id,reason) end
+end
+assert(errors==0 and handled==done)

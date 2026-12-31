@@ -156,7 +156,13 @@ end
 function M:IsDifficulty(...) return contains(R:GetCurrentInstanceDifficulty(),...) end
 function M:IsNormal() return self:IsDifficulty("normal5","normal10","normal20","normal25","normal40") end
 function M:IsHeroic() return self:IsDifficulty("heroic5","heroic10","heroic25") end
-function M:IsKeystone() return self:IsDifficulty("mythic") end
+function M:IsKeystone()
+	if not self:IsDifficulty("mythic") then return false end
+	if C_ChallengeMode and C_ChallengeMode.IsChallengeModeActive then
+		return not not C_ChallengeMode.IsChallengeModeActive()
+	end
+	return true
+end
 function M:IsTrivial() return false end
 function M:IsHealer() return select(2,C.Specialization.MySpecialization()) == "HEALER" end
 function M:IsTank() return select(2,C.Specialization.MySpecialization()) == "TANK" end

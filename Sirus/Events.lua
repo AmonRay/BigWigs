@@ -140,17 +140,18 @@ local function leave()
 	wipe(byMob)
 	R.Bars:Clear()
 	R.RangeCheck:Hide()
-	R.zone=nil
+	R.zone,R.challenge=nil,nil
 end
 function R:Zone()
 	local name,kind,difficulty,_,_,_,_,instance=GetInstanceInfo()
 	if not name or name=="" then name=GetRealZoneText() end
-	local zone = table.concat({name or "",kind or "",instance or 0,difficulty or 0},"/")
+	local challenge=kind=="party" and self.ChallengeState and self:ChallengeState() or nil
+	local zone = table.concat({name or "",kind or "",instance or 0,difficulty or 0,challenge or ""},"/")
 	if zone==self.zone then return end
 	leave()
 	if SetMapToCurrentZone and not (WorldMapFrame and WorldMapFrame:IsShown()) then SetMapToCurrentZone() end
 	local area=GetCurrentMapAreaID()
-	self.zone,self.area=zone,area
+	self.zone,self.area,self.challenge=zone,area,challenge
 	for _,m in ipairs(self.list) do
 		if inZone(m,name,kind,area,instance) then
 			if m.addon.kind=="RAID" and #m.addon.mapId==1 then self.area=m.addon.mapId[1] end
@@ -286,6 +287,8 @@ frame:SetScript("OnUpdate",function(_,dt)
 	local step,now=elapsed,GetTime()
 	elapsed=0
 	if not next(active) then
+		-- Inserting a key can leave the map and difficulty unchanged.
+		if R.challenge and R.challenge~=R:ChallengeState() then R:Zone() return end
 		if UnitAffectingCombat("player") and next(byMob) then scan() end
 		return
 	end

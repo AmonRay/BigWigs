@@ -96,6 +96,22 @@ advance(4)
 enter("Untranslated instance",0,602,"party",8,28923)
 assert(R.mods.KeyLoken.inCombat and not R.mods.Loken.inCombat)
 enter("Capital",0,0,"none",0,nil)
+local keyActive=false
+C_ChallengeMode={
+	IsChallengeModeActive=function() return keyActive end,
+	GetActiveChallengeMapID=function() if keyActive then return 9 end end
+}
+advance(3)
+enter("Halls of Lightning",526,602,"party",3,nil)
+assert(R.challenge==0 and not R.mods.KeyLoken:IsKeystone())
+keyActive=true
+advance(1)
+assert(R.challenge==9)
+npc=28923
+fire("PLAYER_REGEN_DISABLED")
+assert(R.mods.KeyLoken.inCombat and not R.mods.Loken.inCombat)
+enter("Capital",0,0,"none",0,nil)
+C_ChallengeMode=nil
 local oldQuest=GetQuestLogTitle
 function GetQuestLogTitle() return "Quest",0,0,false,false,false,0,10277 end
 fire("QUEST_ACCEPTED",1)
