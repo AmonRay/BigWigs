@@ -104,6 +104,8 @@ local raids={
 	[534]="Hyjal",[631]="Icecrown",[532]="Karazhan",[544]="Magtheridon",[409]="MC",
 	[533]="Naxx",[249]="Onyxia",[548]="Serpentshrine",[580]="Sunwell",[550]="TheEye",
 	[603]="Ulduar",[624]="VoA",[309]="ZG",[568]="ZulAman",
+	-- Reborn 84 JOURNALINSTANCE map IDs, independent of the UI language.
+	[734]="ChamberOfAspects",[838]="TolGarodePrison",
 }
 local function inZone(m,zone,kind,area,instance)
 	local p=m.addon
@@ -112,6 +114,7 @@ local function inZone(m,zone,kind,area,instance)
 		if p.modId~="DBM-"..raids[instance] then return false end
 		if instance==615 then return m.tab==1 end
 		if instance==724 then return m.tab==2 end
+		if instance==734 then return m.tab==3 end
 		return true
 	end
 	if p.kind=="PARTY" and kind~="party" or p.kind=="RAID" and kind~="raid" then return false end

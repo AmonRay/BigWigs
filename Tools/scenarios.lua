@@ -82,6 +82,20 @@ advance(2)
 fire("PLAYER_REGEN_DISABLED")
 spell("SPELL_AURA_APPLIED",69076)
 expect("LordMarrowgar","active",30)
+-- Use only the client journal map IDs. The DBM area IDs differ on Reborn.
+enter("Untranslated raid",924,734,"raid",3,50608)
+assert(R.mods.Imporus.inCombat)
+enter("Untranslated raid",924,734,"raid",4,39863)
+assert(not R.mods.Halion.inCombat)
+enter("Untranslated raid",954,838,"raid",3,84000)
+assert(R.mods.Gogonash.inCombat)
+for _,wing in ipairs({
+	{189,889,3983,"InterrogatorVishas"}, {190,940,4542,"Fairbanks"},
+	{191,938,6487,"ArcanistDoan"}, {192,939,3975,"Herod"},
+}) do
+	enter("Untranslated wing",wing[2],wing[1],"party",1,wing[3])
+	assert(R.mods[wing[4]].inCombat)
+end
 enter("Halls of Lightning",525,602,"party",3,28923)
 assert(R.mods.KeyLoken.inCombat and not R.mods.Loken.inCombat)
 expect("KeyLoken",52960,20)
@@ -286,4 +300,7 @@ for _,m in ipairs(R.list) do
 	end
 end
 print("TEST openings",count,"timers",timers,"bars",#log,"errors",errors)
-assert(restricted and errors==0 and count==486 and timers==1668 and #R.AddOns==31 and #R.list==511)
+-- DBM registers the Uldaman encounter 468 only for Horde.
+local extra = faction == "Horde" and 1 or 0
+assert((R.mods["468"] ~= nil) == (extra == 1))
+assert(restricted and errors==0 and count==486+extra and timers==1668 and #R.AddOns==31 and #R.list==511+extra)

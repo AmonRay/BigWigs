@@ -65,7 +65,7 @@ function GetRealmName() return "Reborn" end
 function UnitName(u) if u=="player" then return "Tester" elseif u=="target" and npc then return "Boss" end end
 function UnitClass() return "Mage","MAGE",8 end
 function UnitRace() return "Human","Human",1 end
-function UnitFactionGroup() return "Alliance","Alliance" end
+function UnitFactionGroup() return faction,faction end
 function UnitGroupRolesAssigned() return "DAMAGER" end
 function UnitGUID(u) if u=="player" then return "0x0000000000000001" elseif u=="target" and npc then return string.format("0xF13%05X00000001",npc) end end
 function UnitExists(u) return UnitGUID(u)~=nil end
