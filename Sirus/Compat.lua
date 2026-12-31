@@ -78,21 +78,40 @@ function C.UnitTokenFromGUID(guid)
 		if UnitGUID(unit) == guid then return unit end
 	end
 end
+-- Some Reborn builds expose Wrath talent trees alongside the MoP APIs.
+local talents = LibStub("LibGroupTalents-1.0", true)
+local talentSpecs = {
+	DEATHKNIGHT={250,251,252}, DRUID={102,103,105}, HUNTER={253,254,255},
+	MAGE={62,63,64}, PALADIN={65,66,70}, PRIEST={256,257,258},
+	ROGUE={259,260,261}, SHAMAN={262,263,264}, WARLOCK={265,266,267}, WARRIOR={71,72,73},
+}
 function C.Specialization.MySpecialization()
-	local spec = GetSpecialization and GetSpecialization()
-	local role = UnitGroupRolesAssigned("player")
-	if type(role) ~= "string" or role == "NONE" then
-		role = spec and GetSpecializationRole(spec) or "DAMAGER"
-	end
 	local class = select(2,UnitClass("player"))
-	local ranged = class == "HUNTER" or class == "MAGE" or class == "PRIEST" or class == "WARLOCK"
-		or (class == "SHAMAN" or class == "DRUID") and spec == 1
-	return spec, role, ranged and "RANGED" or "MELEE"
+	local spec = GetSpecialization and GetSpecialization()
+	local id = spec and GetSpecializationInfo and GetSpecializationInfo(spec)
+	if not id or id==0 then id=GetInspectSpecialization and GetInspectSpecialization("player") end
+	local role,healer,dps = UnitGroupRolesAssigned("player")
+	if type(role)=="boolean" then role=role and "TANK" or healer and "HEALER" or dps and "DAMAGER" end
+	if not role or role=="NONE" then role=spec and GetSpecializationRole and GetSpecializationRole(spec) end
+	if (not id or id==0) and talents and talentSpecs[class] then
+		local _,a,b,c=talents:GetUnitTalentSpec("player")
+		if a and b and c and a+b+c>0 then
+			spec=b>a and b>c and 2 or c>a and c>b and 3 or 1
+			id=talentSpecs[class][spec]
+			local assigned=talents:GetUnitRole("player")
+			role=role or (assigned=="tank" and "TANK" or assigned=="healer" and "HEALER")
+			if id==103 and role=="TANK" then id=104 end
+		end
+	end
+	local ranged = class=="HUNTER" or class=="MAGE" or class=="PRIEST" or class=="WARLOCK"
+		or (class=="SHAMAN" or class=="DRUID") and spec~=2 or class=="MONK" and spec==2
+	return id, role or "DAMAGER", ranged and "RANGED" or "MELEE"
 end
 function C.Specialization.RegisterPlayerSpecChange(_, fn)
 	local frame = CreateFrame("Frame")
 	frame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 	frame:RegisterEvent("PLAYER_ROLES_ASSIGNED")
+	if frame.RegisterCustomEvent then frame:RegisterCustomEvent("PLAYER_TALENT_UPDATE_EX") end
 	frame:SetScript("OnEvent", fn)
 end
 function C.Legacy.GetItemInfoInstant(item)

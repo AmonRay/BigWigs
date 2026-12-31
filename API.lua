@@ -288,7 +288,7 @@ end
 --------------------------------------------------------------------------------
 -- Player specialization comes from the MoP client.
 function API.GetSpecializationID(player)
-	if player == UnitName("player") then return GetSpecialization and GetSpecialization() end
+	if player == UnitName("player") then return (addonTbl.compat.Specialization.MySpecialization()) end
 end
 function API.GetSpecializationRole(player) return UnitGroupRolesAssigned(player) end
 function API.GetSpecializationPosition(player)

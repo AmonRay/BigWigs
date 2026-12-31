@@ -108,7 +108,8 @@ local raids={
 local function inZone(m,zone,kind,area,instance)
 	local p=m.addon
 	if outdoor[p.modId] then return kind=="none" or p.modId=="DBM-WorldBoss" and R.contains(area,unpack(p.mapId)) end
-	if kind=="raid" and raids[instance] and p.modId=="DBM-"..raids[instance] then
+	if kind=="raid" and raids[instance] and p.kind=="RAID" then
+		if p.modId~="DBM-"..raids[instance] then return false end
 		if instance==615 then return m.tab==1 end
 		if instance==724 then return m.tab==2 end
 		return true
@@ -148,9 +149,10 @@ function R:Zone()
 	if zone==self.zone then return end
 	leave()
 	if SetMapToCurrentZone and not (WorldMapFrame and WorldMapFrame:IsShown()) then SetMapToCurrentZone() end
-	self.zone,self.area=zone,GetCurrentMapAreaID()
+	local area=GetCurrentMapAreaID()
+	self.zone,self.area=zone,area
 	for _,m in ipairs(self.list) do
-		if inZone(m,name,kind,self.area,instance) then
+		if inZone(m,name,kind,area,instance) then
 			if m.addon.kind=="RAID" and #m.addon.mapId==1 then self.area=m.addon.mapId[1] end
 			candidates[#candidates+1]=m
 			for _,mob in ipairs(m.mobs) do

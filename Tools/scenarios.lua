@@ -29,6 +29,14 @@ local function expect(id,s,t)
 	error(id.." "..s.." "..t)
 end
 assert(R.mods.LordMarrowgar.bw.displayName~="LordMarrowgar")
+assert(BigWigsAPI.GetSpecializationID("Tester")==62)
+local mopSpec,assigned = GetSpecialization,UnitGroupRolesAssigned
+GetSpecialization=nil
+function GetInspectSpecialization() return 66 end
+function UnitGroupRolesAssigned() return true,false,false end
+local id,role = BigWigsLoader.Specialization.MySpecialization()
+assert(id==66 and role=="TANK")
+GetSpecialization,UnitGroupRolesAssigned,GetInspectSpecialization=mopSpec,assigned,nil
 enter("Untranslated raid",0,631,"raid",3,36612)
 expect("LordMarrowgar",69057,15)
 expect("LordMarrowgar",69076,45)

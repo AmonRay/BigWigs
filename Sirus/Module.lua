@@ -163,11 +163,10 @@ function M:IsTank() return select(2,C.Specialization.MySpecialization()) == "TAN
 function M:IsMelee() return select(3,C.Specialization.MySpecialization()) == "MELEE" end
 function M:IsSpellCaster() return not self:IsMelee() end
 local function roleFlags()
-	local spec,role,position=C.Specialization.MySpecialization()
-	local id=spec and GetSpecializationInfo and GetSpecializationInfo(spec)
+	local id,role,position=C.Specialization.MySpecialization()
 	local flags=R.specs[id]
 	if flags then return flags end
-	if not spec and role=="DAMAGER" then return end
+	if not id and role=="DAMAGER" then return end
 	return {Tank=role=="TANK", Healer=role=="HEALER", Dps=role=="DAMAGER",
 		Melee=position=="MELEE", Ranged=position=="RANGED", SpellCaster=position=="RANGED",
 		RangedDps=position=="RANGED" and role=="DAMAGER", RemoveMagic=role=="HEALER"}
