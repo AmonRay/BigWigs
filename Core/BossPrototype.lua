@@ -28,7 +28,7 @@ end
 
 local BigWigsAPI = BigWigsAPI
 local CL = BigWigsAPI:GetLocale("BigWigs: Common")
-local LibSpec = LibStub("LibSpecialization")
+local LibSpec = BigWigsLoader.Specialization
 local loader = BigWigsLoader
 local season = loader.season
 local isClassic, isRetail, isForever, isModern = loader.isClassic, loader.isRetail, loader.isForever, loader.isModern
@@ -38,7 +38,7 @@ local C_EncounterJournal_GetSectionInfo = (isCata or isMists) and function(key)
 end or isRetail and C_EncounterJournal.GetSectionInfo or function(key)
 	return BigWigsAPI:GetLocale("BigWigs: Encounter Info")[key]
 end
-local UnitPosition, UnitIsConnected, UnitInPartyIsAI, UnitClass, UnitTokenFromGUID = UnitPosition, UnitIsConnected, UnitInPartyIsAI, UnitClass, loader.UnitTokenFromGUID
+local UnitPosition, UnitIsConnected, UnitInPartyIsAI, UnitClass, UnitTokenFromGUID = loader.UnitPosition, UnitIsConnected, UnitInPartyIsAI, UnitClass, loader.UnitTokenFromGUID
 local GetSpellName, GetSpellTexture, GetTime = loader.GetSpellName, loader.GetSpellTexture, GetTime
 local GetClassColor = C_ClassColor and C_ClassColor.GetClassColor -- XXX [Mainline:✓ MoP:✗ Wrath:✗ Vanilla:✗]
 local UnitSpellTargetName, UnitSpellTargetClass, PlayerIsSpellTarget = UnitSpellTargetName, UnitSpellTargetClass, PlayerIsSpellTarget
@@ -118,7 +118,7 @@ local updateData = function(module)
 	myGroupGUIDs = {}
 	for unit in module:IterateGroup() do
 		local guid = UnitGUID(unit)
-		myGroupGUIDs[guid] = true
+		if guid then myGroupGUIDs[guid] = true end
 		if solo and myGUID ~= guid and UnitIsConnected(unit) and (not isRetail or not UnitInPartyIsAI(unit) or (module:MobId(guid) ~= 210759 and module:MobId(guid) ~= 248567)) then -- Don't include Brann/Valeera (Delves)
 			solo = false
 		end
@@ -165,7 +165,7 @@ do
 				if inBuilt[key] then
 					value = inBuilt[key]
 				else
-					value = "Interface\\Icons\\" .. key
+					value = key:find("\\\\") and key or "Interface\\Icons\\" .. key
 				end
 			end
 			self[key] = value
@@ -656,7 +656,7 @@ function boss:Enable(isWipe)
 
 		if type(self.OnBossEnable) == "function" then self:OnBossEnable() end
 
-		if self:IsAnyEncounterInProgress() and not isWiping then -- Safety. ENCOUNTER_END might fire whilst IsEncounterInProgress is still true and engage a module.
+		if not self.sirus and self:IsAnyEncounterInProgress() and not isWiping then -- Safety. ENCOUNTER_END might fire whilst IsEncounterInProgress is still true and engage a module.
 			self:CheckForEncounterEngage("NoEngage") -- Prevent engaging if enabling during a boss fight (after a DC)
 		end
 
@@ -711,8 +711,8 @@ function boss:Disable(isWipe)
 				bossUtilityFrame:UnregisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 			end
 			petUtilityFrame:UnregisterEvent("UNIT_PET")
-			activeNameplateUtilityFrame:UnregisterEvent("NAME_PLATE_UNIT_ADDED")
-			inactiveNameplateUtilityFrame:UnregisterEvent("NAME_PLATE_UNIT_REMOVED")
+
+
 			nameplateWatcher:Stop()
 			enabledModules = {}
 			engagedGUIDs = {}
@@ -1507,10 +1507,10 @@ do
 	end
 
 	local args = {}
-	local CombatLogGetCurrentEventInfo = CombatLogGetCurrentEventInfo
+
 	local GetCreatureID = loader.GetCreatureID
-	bossUtilityFrame:SetScript("OnEvent", function()
-		local time, event, _, sourceGUID, sourceName, sourceFlags, sourceRaidFlags, destGUID, destName, destFlags, destRaidFlags, spellId, spellName, spellSchool, extraSpellId, amount = CombatLogGetCurrentEventInfo()
+	bossUtilityFrame:SetScript("OnEvent", function(_, _, ...)
+		local time, event, _, sourceGUID, sourceName, sourceFlags, sourceRaidFlags, destGUID, destName, destFlags, destRaidFlags, spellId, spellName, spellSchool, extraSpellId, amount = ...
 		if allowedEvents[event] then
 			if event == "UNIT_DIED" then
 				local creatureID = GetCreatureID(destGUID)
@@ -1642,7 +1642,7 @@ do
 			local anim = nameplateWatcher:CreateAnimation()
 			anim:SetDuration(0.5)
 		end
-		local GetNamePlates = C_NamePlate.GetNamePlates
+		local GetNamePlates = (C_NamePlate or loader.Legacy).GetNamePlates
 		--- Register a callback for a unit nameplate entering combat.
 		-- @param func callback function, passed (guid, mobId)
 		-- @number ... any number of mob ids
@@ -1751,10 +1751,10 @@ do
 	local noVisInfoDataFunction = "Module '%s' tried to register for all updates to a widget event, but the visInfoDataFunction for type %s is unknown."
 
 	do
-		local GetIconAndTextWidgetVisualizationInfo = C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo
-		local GetStatusBarWidgetVisualizationInfo = C_UIWidgetManager.GetStatusBarWidgetVisualizationInfo
-		local GetTextWithStateWidgetVisualizationInfo = C_UIWidgetManager.GetTextWithStateWidgetVisualizationInfo
-		local GetScenarioHeaderDelvesWidgetVisualizationInfo = C_UIWidgetManager.GetScenarioHeaderDelvesWidgetVisualizationInfo
+		local GetIconAndTextWidgetVisualizationInfo = (C_UIWidgetManager or loader.Legacy).GetIconAndTextWidgetVisualizationInfo
+		local GetStatusBarWidgetVisualizationInfo = (C_UIWidgetManager or loader.Legacy).GetStatusBarWidgetVisualizationInfo
+		local GetTextWithStateWidgetVisualizationInfo = (C_UIWidgetManager or loader.Legacy).GetTextWithStateWidgetVisualizationInfo
+		local GetScenarioHeaderDelvesWidgetVisualizationInfo = (C_UIWidgetManager or loader.Legacy).GetScenarioHeaderDelvesWidgetVisualizationInfo
 
 		--- Get a widget info table by widget type
 		-- @string widgetType Choices are "bar", "text" or "delve"
@@ -2789,7 +2789,7 @@ do
 	end
 
 	do
-		local IsItemDataCachedByID, RequestLoadItemDataByID = C_Item.IsItemDataCachedByID, C_Item.RequestLoadItemDataByID
+		local IsItemDataCachedByID, RequestLoadItemDataByID = (C_Item or loader.Legacy).IsItemDataCachedByID, (C_Item or loader.Legacy).RequestLoadItemDataByID
 		function boss:CacheItemsForRangeChecks()
 			for _,itemID in next, rangeToItemTable do
 				if not IsItemDataCachedByID(itemID) then
@@ -2875,7 +2875,7 @@ do
 end
 
 do
-	local GetAuraDataByIndex = C_UnitAuras.GetAuraDataByIndex
+	local GetAuraDataByIndex = (C_UnitAuras or loader.Legacy).GetAuraDataByIndex
 	local blacklist = {}
 	--- Get the buff info of a unit.
 	-- @string unit unit token or name
@@ -3004,10 +3004,10 @@ end
 --
 
 do
-	local GetOptions = C_GossipInfo.GetOptions
-	local SelectOption = C_GossipInfo.SelectOption
+	local GetOptions = (C_GossipInfo or loader.Legacy).GetOptions
+	local SelectOption = (C_GossipInfo or loader.Legacy).SelectOption
 	--- Request the gossip options of the selected NPC
-	-- @return table A table with all the same data as would be returned by C_GossipInfo.GetOptions()
+	-- @return table A table with all the same data as would be returned by (C_GossipInfo or loader.Legacy).GetOptions()
 	function boss:GetGossipOptions()
 		local gossipOptions = GetOptions()
 		if gossipOptions[1] then
@@ -3389,7 +3389,7 @@ end)
 
 do
 	local IsSpellKnownOrInSpellBook = loader.IsSpellKnownOrInSpellBook
-	local GetInventoryItemID, GetItemInfoInstant = GetInventoryItemID, C_Item.GetItemInfoInstant
+	local GetInventoryItemID, GetItemInfoInstant = GetInventoryItemID, (C_Item or loader.Legacy).GetItemInfoInstant
 	local function HasShieldEquipped()
 		local itemID = GetInventoryItemID("player", 17) -- Get the item ID of the off hand slot (shield)
 		if itemID then
@@ -3938,6 +3938,7 @@ do
 			self.db.profile.toggles[key] = self.toggleDefaults[key]
 		end
 
+		if self.sirus and not self.sirus:AllowsRole(key) then return end
 		local fullKey = self.db.profile.toggles[key]
 		if band(fullKey, C.TANK) == C.TANK and not self:Tank() then return end
 		if band(fullKey, C.HEALER) == C.HEALER and not self:Healer() then return end
@@ -4895,7 +4896,8 @@ do
 			self:SendMessage("BigWigs_StartBar", self, key, msg, time, icons[icon or textType == "number" and text or key], maxQueueDuration, maxTime, nil, eventId)
 		end
 		if checkFlag(self, key, C.COUNTDOWN) then
-			self:SendMessage("BigWigs_StartCountdown", self, key, msg, time)
+			local starts = self.sirus and self.sirus.countdownStart
+			self:SendMessage("BigWigs_StartCountdown", self, key, msg, time, nil, nil, starts and starts[key])
 		end
 		local counter = msg:match(countString)
 		self:SendMessage("BigWigs_Timer", self, key, time, maxTime, msg, counter and tonumber(counter) or 0, icons[icon or textType == "number" and text or key], false, isBarEnabled)

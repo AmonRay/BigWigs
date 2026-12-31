@@ -92,7 +92,7 @@ do
 		"raid31", "raid32", "raid33", "raid34", "raid35", "raid36", "raid37", "raid38", "raid39", "raid40"
 	}
 	local partyList = {"player", "party1", "party2", "party3", "party4"}
-	local GetNumGroupMembers, IsInRaid, UnitPosition = GetNumGroupMembers, IsInRaid, UnitPosition
+	local GetNumGroupMembers, IsInRaid, UnitPosition = GetNumGroupMembers, IsInRaid, BigWigsLoader.UnitPosition
 	--- Iterate over your group.
 	-- Automatically uses "party" or "raid" tokens depending on your group type.
 	-- @bool[opt] noInstanceFilter If true then all group units are returned even if they are not in your instance
@@ -271,7 +271,7 @@ do
 		[10] = isWest and 10 or loc == "koKR" and 11 or 15,
 		[12] = (isWest or loc == "koKR") and 12 or 15,
 	}
-	local fontName = isWest and "Noto Sans Regular" or media:GetDefault(FONT)
+	local fontName = media:GetDefault(FONT)
 	local fontPath = media:Fetch(FONT, fontName)
 
 	function plugin:GetDefaultFont(size)

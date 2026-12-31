@@ -95,135 +95,6 @@ do
 end
 
 -------------------------------------------------------------------------------
--- ENCOUNTER event handler
---
-
-function mod:ENCOUNTER_START(_, encounterId)
-	for _, module in next, bosses do
-		if module:IsEncounterID(encounterId) then
-			module:Enable()
-			module:Engage()
-		elseif module:IsEnabled() and not module:IsEngaged() and (module:GetJournalID() or (module:GetAllowWin() and module:GetEncounterID())) then
-			module:Disable()
-		end
-	end
-end
-
--------------------------------------------------------------------------------
--- Target monitoring
---
-
-local enablemobs = {}
-
-local function UpdateMouseoverUnit()
-	local GUID = UnitGUID("mouseover")
-	if not GUID or issecretvalue(GUID) then return end
-	if UnitIsCorpse("mouseover") or UnitIsDead("mouseover") then return end
-	local creatureID = loader.GetCreatureID(GUID)
-	if creatureID then
-		local moduleNameOrTable = enablemobs[creatureID]
-		if type(moduleNameOrTable) == "table" then
-			for i = 1, #moduleNameOrTable do
-				local moduleName = moduleNameOrTable[i]
-				local module = bosses[moduleName]
-				if module and not module:IsEnabled() and (not module.VerifyEnable or module:VerifyEnable("mouseover", creatureID, GetBestMapForUnit("player"))) then
-					module:Enable()
-					if not module:IsWorldModule() then
-						module:Sync("Enable", module.moduleName, true)
-					end
-				end
-			end
-		elseif moduleNameOrTable then
-			local module = bosses[moduleNameOrTable]
-			if module and not module:IsEnabled() and (not module.VerifyEnable or module:VerifyEnable("mouseover", creatureID, GetBestMapForUnit("player"))) then
-				module:Enable()
-				if not module:IsWorldModule() then
-					module:Sync("Enable", module.moduleName, true)
-				end
-			end
-		end
-	end
-end
-
-local function UnitTargetChanged(_, mobId, unitTarget)
-	if not UnitIsDead(unitTarget) then
-		local moduleNameOrTable = enablemobs[mobId]
-		if type(moduleNameOrTable) == "table" then
-			for i = 1, #moduleNameOrTable do
-				local moduleName = moduleNameOrTable[i]
-				local module = bosses[moduleName]
-				if module and not module:IsEnabled() and (not module.VerifyEnable or module:VerifyEnable(unitTarget, mobId, GetBestMapForUnit("player"))) then
-					module:Enable()
-				end
-			end
-		elseif moduleNameOrTable then
-			local module = bosses[moduleNameOrTable]
-			if module and not module:IsEnabled() and (not module.VerifyEnable or module:VerifyEnable(unitTarget, mobId, GetBestMapForUnit("player"))) then
-				module:Enable()
-			end
-		end
-	end
-end
-
-function core:RegisterEnableMob(moduleName, ...)
-	local module = bosses[moduleName]
-	if not module then
-		core:Error(("RegisterEnableMob failed, no boss module named %q found."):format(tostring(moduleName)))
-	else
-		for i = 1, select("#", ...) do
-			local mobId = select(i, ...)
-			if type(mobId) ~= "number" or mobId < 1 then
-				core:Error(("Module %q tried to register the mobId %q, but it wasn't a valid number."):format(moduleName, tostring(mobId)))
-			else
-				module.enableMobs[mobId] = true -- Module specific list
-				-- Global list
-				local entryType = type(enablemobs[mobId])
-				if entryType == "nil" then
-					enablemobs[mobId] = moduleName
-				elseif entryType == "table" then
-					enablemobs[mobId][#enablemobs[mobId] + 1] = moduleName
-				elseif entryType == "string" then -- Converting from 1 module registered to this mobId, to multiple modules
-					local previousModuleEntry = enablemobs[mobId]
-					enablemobs[mobId] = {previousModuleEntry, moduleName}
-				else
-					core:Error(("Unknown type in a enable trigger table at index %d for %q."):format(i, moduleName))
-				end
-			end
-		end
-	end
-end
-
--------------------------------------------------------------------------------
--- Communication
---
-
-local function bossComm(_, msg, extra, sender)
-	if msg == "Enable" and extra then
-		local m = bosses[extra]
-		if m and not m:IsEnabled() then
-			m:Enable()
-		end
-	end
-end
-
-do
-	local SendAddonMessage = loader.SendAddonMessage
-	local Timer = loader.CTimerAfter
-	function mod:RAID_BOSS_WHISPER(_, msg) -- Purely for Transcriptor to assist in logging purposes.
-		if not issecretvalue(msg) and msg ~= "" and IsInGroup() then
-			local result = SendAddonMessage("Transcriptor", msg, IsInGroup(2) and "INSTANCE_CHAT" or "RAID")
-			if type(result) == "number" and result > 0 then
-				if result == 3 or result == 8 or result == 9 then -- AddonMessageThrottle, ChannelThrottle, GeneralError
-					Timer(1, function() self:RAID_BOSS_WHISPER(nil, msg) end)
-				elseif result ~= 11 then -- AddOnMessageLockdown
-					core:Error("Failed to send TS comm. Error code: ".. result)
-				end
-			end
-		end
-	end
-end
-
--------------------------------------------------------------------------------
 -- Initialization
 --
 
@@ -243,107 +114,19 @@ do
 	function mod:ADDON_LOADED(_, name)
 		if name ~= addonName then return end
 
+		loader.InitializeDB()
 		mod.ADDON_LOADED = InitializeModules
 		InitializeModules()
 	end
 	core.RegisterEvent(mod, "ADDON_LOADED")
 end
 
-do
-	local function DisableModules()
-		for _, module in next, bosses do
-			if module:IsEngaged() and (module:GetJournalID() or module:GetAllowWin()) and UnitIsDeadOrGhost("player") then
-				module:Wipe()
-			end
-			module:Disable()
-		end
-		for i = #plugins, 1, -1 do
-			plugins[i]:Disable()
-		end
-	end
-	local function DisableCore(skipDelveEvent)
-		if coreEnabled then
-			coreEnabled = false
-
-			loader.UnregisterMessage(mod, "BigWigs_BossComm")
-			loader.UnregisterMessage(mod, "BigWigs_UNIT_TARGET")
-			core.UnregisterEvent(mod, "ENCOUNTER_START")
-			core.UnregisterEvent(mod, "RAID_BOSS_WHISPER")
-			core.UnregisterEvent(mod, "UPDATE_MOUSEOVER_UNIT")
-			core.UnregisterEvent(mod, "PLAYER_LEAVING_WORLD")
-			core.UnregisterEvent(mod, "ZONE_CHANGED_NEW_AREA")
-			if loader.isRetail then
-				if not skipDelveEvent then
-					core.UnregisterEvent(mod, "PLAYER_MAP_CHANGED")
-				end
-			end
-			core.UnregisterEvent(mod, "PLAYER_LOGIN")
-
-			core:SendMessage("BigWigs_StopConfigureMode")
-			if BigWigsOptions then
-				BigWigsOptions:Close()
-			end
-			DisableModules()
-			core:SendMessage("BigWigs_CoreDisabled")
-		end
-	end
-	local function zoneChanged()
-		-- Not if you released spirit on a world boss or if the GUI is open
-		if not UnitIsDeadOrGhost("player") and (not BigWigsOptions or not BigWigsOptions:IsOpen()) then
-			local bars = plugins.Bars
-			if not BigWigs3DB.breakTime and (not bars or not bars:HasActiveBars()) then -- Not if break time or bars are showing
-				DisableCore() -- Alive in a non-enable zone, disable
-			end
-		end
-	end
-
-	local zoneList = loader.zoneTbl
-	local function CheckIfLeavingDelve(_, oldId, newId)
-		if zoneList[oldId] and not zoneList[newId] then
-			DisableCore() -- Leaving a Delve
-		elseif zoneList[newId] then
-			-- Joining a delve but we were already enabled from something
-			DisableCore(true) -- Avoid re-registering PLAYER_MAP_CHANGED whilst it's still dispatching
-			core:Enable()
-		end
-	end
-	function core:Enable()
-		if not coreEnabled then
-			coreEnabled = true
-
-			-- Always make sure to unregister everything that's added here in DisableCore()
-			loader.RegisterMessage(mod, "BigWigs_BossComm", bossComm)
-			loader.RegisterMessage(mod, "BigWigs_UNIT_TARGET", UnitTargetChanged)
-			core.RegisterEvent(mod, "ENCOUNTER_START")
-			core.RegisterEvent(mod, "RAID_BOSS_WHISPER")
-			core.RegisterEvent(mod, "UPDATE_MOUSEOVER_UNIT", UpdateMouseoverUnit)
-			core.RegisterEvent(mod, "PLAYER_LEAVING_WORLD", function() DisableCore() end) -- Simple disable when leaving instances
-			local _, instanceType, _, _, _, _, _, instanceID = GetInstanceInfo()
-			if instanceType == "none" then -- We don't want to be disabling in instances
-				core.RegisterEvent(mod, "ZONE_CHANGED_NEW_AREA", zoneChanged) -- Special checks for disabling after world bosses
-			end
-			if loader.isRetail then
-				core.RegisterEvent(mod, "PLAYER_MAP_CHANGED", CheckIfLeavingDelve)
-			end
-
-			for i = 1, #plugins do
-				plugins[i]:Enable()
-			end
-
-			if loader.isModern then -- We cannot use NPC scanning in modern clients, so enable trash modules on zone in
-				for _, module in next, bosses do
-					if module:IsZoneID(instanceID) then
-						-- Enable modules for the current zone
-						if module:IsTrashModule() or module:IsEnabledOnInstanceEntry() then
-							module:Enable()
-						end
-					end
-				end
-			end
-
-			core:SendMessage("BigWigs_CoreEnabled")
-		end
-	end
+-- Sirus/Events.lua owns encounter selection and zone cleanup.
+function core:Enable()
+	if coreEnabled then return end
+	coreEnabled = true
+	for i = 1, #plugins do plugins[i]:Enable() end
+	core:SendMessage("BigWigs_CoreEnabled")
 end
 
 function core:IsEnabled()
@@ -666,7 +449,7 @@ do
 				bossesPendingInit[moduleName] = nil
 				bosses[moduleName] = module
 				if module._enableMobsTemp then
-					core:RegisterEnableMob(moduleName, unpack(module._enableMobsTemp))
+					module.enableMobs = module._enableMobsTemp
 				end
 				module._enableMobsTemp = nil
 				module.SetupOptions = moduleOptions

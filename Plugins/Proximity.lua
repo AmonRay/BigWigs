@@ -61,7 +61,7 @@ local proxAnchor, proxTitle = nil, nil
 -- Upvalues
 local CTimerAfter = BigWigsLoader.CTimerAfter
 local bwTooltip = BigWigsAPI.GetTooltip()
-local UnitPosition = UnitPosition
+local UnitPosition = BigWigsLoader.UnitPosition
 local IsItemInRange = BigWigsLoader.IsItemInRange
 local GetNumGroupMembers, GetTime = GetNumGroupMembers, GetTime
 local IsInRaid, IsInGroup, InCombatLockdown = IsInRaid, IsInGroup, InCombatLockdown
@@ -604,12 +604,12 @@ do
 		-- end
 		proxAnchor = CreateFrame("Frame", nil, UIParent)
 		proxAnchor:SetFrameStrata("MEDIUM")
-		proxAnchor:SetFixedFrameStrata(true)
+
 		proxAnchor:SetFrameLevel(120)
-		proxAnchor:SetFixedFrameLevel(true)
+
 		proxAnchor:SetWidth(db.width)
 		proxAnchor:SetHeight(db.height)
-		proxAnchor:SetResizeBounds(80, 8)
+		proxAnchor:SetMinResize(80, 8)
 		proxAnchor:SetClampedToScreen(true)
 		proxAnchor:EnableMouse(true)
 
@@ -628,7 +628,7 @@ do
 
 		local bg = proxAnchor:CreateTexture(nil, "BACKGROUND")
 		bg:SetAllPoints(proxAnchor)
-		bg:SetColorTexture(0, 0, 0, 0.3)
+		bg:SetTexture(0, 0, 0, 0.3)
 		proxAnchor.background = bg
 
 		local close = CreateFrame("Button", nil, proxAnchor)
@@ -967,7 +967,7 @@ function plugin:Close(noReopen)
 	proxTitle:SetFormattedText(L_proximityTitle, 5, 3)
 	proxAnchor.ability:SetFormattedText("|T136015:20:20:-5:0:64:64:4:60:4:60|t%s", L.proximity_name) -- Interface\\Icons\\spell_nature_chainlightning
 	-- Just in case we were the last target of configure mode, reset the background color.
-	proxAnchor.background:SetColorTexture(0, 0, 0, 0.3)
+	proxAnchor.background:SetTexture(0, 0, 0, 0.3)
 	proxAnchor:Hide()
 	if not noReopen and customProximityOpen then
 		self:Open(customProximityOpen, nil, nil, customProximityTarget, customProximityReverse)

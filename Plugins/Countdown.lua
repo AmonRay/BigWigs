@@ -219,9 +219,9 @@ do
 	countdownAnchor:SetWidth(80)
 	countdownAnchor:SetHeight(80)
 	countdownAnchor:SetFrameStrata("HIGH")
-	countdownAnchor:SetFixedFrameStrata(true)
+
 	countdownAnchor:SetFrameLevel(20)
-	countdownAnchor:SetFixedFrameLevel(true)
+
 	countdownAnchor:SetScript("OnDragStart", OnDragStart)
 	countdownAnchor:SetScript("OnDragStop", OnDragStop)
 	countdownAnchor.RefixPosition = RefixPosition
@@ -231,7 +231,7 @@ do
 	countdownAnchor:Hide()
 	local bg = countdownAnchor:CreateTexture()
 	bg:SetAllPoints(countdownAnchor)
-	bg:SetColorTexture(0, 0, 0, 0.3)
+	bg:SetTexture(0, 0, 0, 0.3)
 	local header = countdownAnchor:CreateFontString()
 	header:SetFont(plugin:GetDefaultFont(12))
 	header:SetShadowOffset(1, -1)
@@ -573,31 +573,6 @@ end
 
 function plugin:OnPluginEnable()
 	updateProfile()
-	local soundsPlayedTable = {}
-	if BigWigsAPI:HasCountdown(plugin.db.profile.voice) then
-		soundsPlayedTable[plugin.db.profile.voice] = true
-		for i = plugin.db.profile.countdownTime, 1, -1 do
-			local sound = BigWigsAPI:GetCountdownSound(plugin.db.profile.voice, i)
-			if sound then
-				self:SimpleTimer(function() local played, id = self:PlaySoundFile(sound) if played then StopSound(id) end end, 0)
-			end
-		end
-	end
-	for _, countdownTbl in next, plugin.db.profile.bossCountdowns do
-		for _, bossSettingsTbl in next, countdownTbl do
-			local voiceID = bossSettingsTbl.voice or plugin.db.profile.voice
-			if not soundsPlayedTable[voiceID] and BigWigsAPI:HasCountdown(voiceID) then
-				soundsPlayedTable[voiceID] = true
-				for i = plugin.db.profile.countdownTime, 1, -1 do
-					local sound = BigWigsAPI:GetCountdownSound(voiceID, i)
-					if sound then
-						self:SimpleTimer(function() local played, id = self:PlaySoundFile(sound) if played then StopSound(id) end end, 0)
-					end
-				end
-			end
-		end
-	end
-
 	createOptions()
 
 	self:RegisterMessage("BigWigs_StartCountdown")
@@ -618,9 +593,9 @@ local latestCountdown = nil
 do
 	countdownFrame = CreateFrame("Frame", nil, UIParent)
 	countdownFrame:SetFrameStrata("FULLSCREEN_DIALOG")
-	countdownFrame:SetFixedFrameStrata(true)
+
 	countdownFrame:SetFrameLevel(20) -- Behind GUI (level 100)
-	countdownFrame:SetFixedFrameLevel(true)
+
 	countdownFrame:SetPoint("CENTER", countdownAnchor, "CENTER")
 	countdownFrame:SetWidth(80)
 	countdownFrame:SetHeight(80)
@@ -638,8 +613,7 @@ do
 		end
 	end)
 	local anim = updater:CreateAnimation("Alpha")
-	anim:SetFromAlpha(1)
-	anim:SetToAlpha(0)
+	anim:SetChange(-1)
 	anim:SetDuration(1)
 	anim:SetStartDelay(1.1)
 

@@ -253,9 +253,9 @@ do
 		display:SetWidth(width)
 		display:SetHeight(height)
 		display:SetFrameStrata("HIGH")
-		display:SetFixedFrameStrata(true)
+
 		display:SetFrameLevel(5)
-		display:SetFixedFrameLevel(true)
+
 		display:SetScript("OnDragStart", OnDragStart)
 		display:SetScript("OnDragStop", OnDragStop)
 		display.RefixPosition = RefixPosition
@@ -266,7 +266,7 @@ do
 		display:Hide()
 		local bg = display:CreateTexture()
 		bg:SetAllPoints(display)
-		bg:SetColorTexture(0, 0, 0, 0.3)
+		bg:SetTexture(0, 0, 0, 0.3)
 		local header = display:CreateFontString()
 		header:SetFont(plugin:GetDefaultFont(titleSize))
 		header:SetShadowOffset(1, -1)
@@ -288,9 +288,8 @@ do
 	normalMessageFrame:SetWidth(2000)
 	normalMessageFrame:SetHeight(80)
 	normalMessageFrame:SetFrameStrata("FULLSCREEN_DIALOG")
-	normalMessageFrame:SetFixedFrameStrata(true)
+
 	normalMessageFrame:SetFrameLevel(20) -- Behind GUI (level 100) & behind emphasized messages (level 30)
-	normalMessageFrame:SetFixedFrameLevel(true)
 
 	local function FontFinish(self)
 		self:GetParent():Hide()
@@ -315,8 +314,7 @@ do
 		fs.anim = fs:CreateAnimationGroup()
 		fs.anim:SetScript("OnFinished", FontFinish)
 		fs.animFade = fs.anim:CreateAnimation("Alpha")
-		fs.animFade:SetFromAlpha(1)
-		fs.animFade:SetToAlpha(0)
+		fs.animFade:SetChange(-1)
 
 		local icon = normalMessageFrame:CreateTexture()
 		icon:SetPoint("RIGHT", fs, "LEFT")
@@ -327,8 +325,7 @@ do
 		icon.anim = icon:CreateAnimationGroup()
 		icon.anim:SetScript("OnFinished", IconFinish)
 		icon.animFade = icon.anim:CreateAnimation("Alpha")
-		icon.animFade:SetFromAlpha(1)
-		icon.animFade:SetToAlpha(0)
+		icon.animFade:SetChange(-1)
 
 		labels[i] = fs
 	end
@@ -840,7 +837,7 @@ do
 									end
 									BigWigsLoader.db.profile.bossModMessagesDisabled = false
 								end
-								C_UI.Reload()
+								ReloadUI()
 							end
 						end,
 						confirm = function(_, value)
@@ -889,17 +886,22 @@ end
 do
 	local floor = math.floor
 	local scaleUpTime, scaleDownTime = 0.2, 0.4
+	local function resize(text, height)
+		if text.SetFontHeight then return text:SetFontHeight(height) end
+		local face, _, flags = text:GetFont()
+		if face then text:SetFont(face, height, flags) end
+	end
 	local function bounceAnimation(anim, elapsed)
 		local self = anim:GetParent()
 		self.elapsed = self.elapsed + elapsed
 		local min = db.fontSize
 		local max = min + 10
 		if self.elapsed <= scaleUpTime then
-			self:SetFontHeight(floor(min + ((max - min) * self.elapsed / scaleUpTime)))
+			resize(self, floor(min + ((max - min) * self.elapsed / scaleUpTime)))
 		elseif self.elapsed <= scaleDownTime then
-			self:SetFontHeight(floor(max - ((max - min) * (self.elapsed - scaleUpTime) / (scaleDownTime - scaleUpTime))))
+			resize(self, floor(max - ((max - min) * (self.elapsed - scaleUpTime) / (scaleDownTime - scaleUpTime))))
 		else
-			self:SetFontHeight(min)
+			resize(self, min)
 			anim:SetScript("OnUpdate", nil)
 		end
 	end
@@ -973,9 +975,9 @@ end
 do
 	emphMessageFrame = CreateFrame("Frame", nil, UIParent)
 	emphMessageFrame:SetFrameStrata("FULLSCREEN_DIALOG")
-	emphMessageFrame:SetFixedFrameStrata(true)
+
 	emphMessageFrame:SetFrameLevel(30) -- Behind GUI (level 100)
-	emphMessageFrame:SetFixedFrameLevel(true)
+
 	emphMessageFrame:SetPoint("CENTER", emphMessageAnchor, "CENTER")
 	emphMessageFrame:SetWidth(2000)
 	emphMessageFrame:SetHeight(80)
@@ -991,8 +993,7 @@ do
 	end)
 
 	local anim = updater:CreateAnimation("Alpha")
-	anim:SetFromAlpha(1)
-	anim:SetToAlpha(0)
+	anim:SetChange(-1)
 	anim:SetDuration(1.2)
 	anim:SetStartDelay(1)
 
@@ -1049,9 +1050,9 @@ do
 	if BigWigsLoader.isModern then
 		local secretEmphContainer = CreateFrame("Frame", nil, UIParent)
 		secretEmphContainer:SetFrameStrata("FULLSCREEN_DIALOG")
-		secretEmphContainer:SetFixedFrameStrata(true)
+
 		secretEmphContainer:SetFrameLevel(35) -- Above normal emphasized messages (level 30), behind GUI (level 100)
-		secretEmphContainer:SetFixedFrameLevel(true)
+
 		secretEmphContainer:SetPoint("CENTER", emphMessageAnchor, "CENTER")
 		secretEmphContainer:SetWidth(2000)
 		secretEmphContainer:SetHeight(80)
@@ -1066,8 +1067,7 @@ do
 		end)
 
 		local secretAnim = secretUpdater:CreateAnimation("Alpha")
-		secretAnim:SetFromAlpha(1)
-		secretAnim:SetToAlpha(0)
+		secretAnim:SetChange(-1)
 		secretAnim:SetDuration(1.2)
 		secretAnim:SetStartDelay(1)
 

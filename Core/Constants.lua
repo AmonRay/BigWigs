@@ -81,8 +81,8 @@ local function replaceIdWithName(msg)
 	end
 end
 
-local DoesSpellExist = C_Spell.DoesSpellExist
-local IsSpellDataCached = C_Spell.IsSpellDataCached
+local DoesSpellExist = GetSpellInfo
+local IsSpellDataCached = GetSpellInfo
 local function replaceIdWithDescription(msg)
 	local id = tonumber(msg)
 	if id > 0 then

@@ -1,0 +1,122 @@
+local seen,live,log = {},{},{}
+local function bar(_,m,k,text,duration,icon)
+	assert(type(duration)=="number" and duration>0,"Invalid duration for "..text)
+	live[m]=live[m] or {}
+	live[m][k]=duration
+	log[#log+1]={m,k,text,duration,icon}
+end
+BigWigsLoader.RegisterMessage(seen,"BigWigs_StartBar",bar)
+BigWigsLoader.RegisterMessage(seen,"BigWigs_StopBar",function(_,m,text)
+	for i=#log,1,-1 do
+		if log[i][1]==m and log[i][3]==text then live[m][log[i][2]]=nil break end
+	end
+end)
+local function enter(z,area,id,k,d,n)
+	zone,map,instance,kind,diff,npc,fighting=z,area,id,k,d,n,true
+	size=k=="raid" and 10 or 5
+	fire("PLAYER_ENTERING_WORLD")
+end
+local function spell(ev,id)
+	fire("COMBAT_LOG_EVENT_UNFILTERED",now,ev,false,UnitGUID("target"),"Boss",0x840,0,UnitGUID("player"),"Tester",0x401,0,id,GetSpellInfo(id),1,"DEBUFF",2)
+end
+local function expect(id,s,t)
+	local m=assert(R.mods[id],id)
+	for _,timer in ipairs(m.timers) do
+		if s==timer.spellId or s==timer.kind then
+			if live[m.bw] and live[m.bw][timer.key]==t then return end
+		end
+	end
+	error(id.." "..s.." "..t)
+end
+assert(R.mods.LordMarrowgar.bw.displayName~="LordMarrowgar")
+enter("Untranslated raid",0,631,"raid",3,36612)
+expect("LordMarrowgar",69057,15)
+expect("LordMarrowgar",69076,45)
+expect("LordMarrowgar","berserk",600)
+local combatant=R.mods.LordMarrowgar
+local syncs=0
+local oldSync,oldGroup,oldSize,oldName=combatant.OnSync,IsInGroup,GetNumGroupMembers,UnitName
+function IsInGroup() return true end
+function GetNumGroupMembers() return 2 end
+function UnitName(u) if u=="party1" then return "Partner" end return oldName(u) end
+function combatant:OnSync(event,arg,sender)
+	assert(event=="Test" and arg=="42" and sender=="Partner")
+	syncs=syncs+1
+end
+local payload=combatant.bw.name.."\tTest\t42"
+fire("CHAT_MSG_ADDON","BW_Sirus1",payload,"WHISPER","Partner")
+fire("CHAT_MSG_ADDON","BW_Sirus1",payload,"PARTY","Other")
+assert(syncs==0)
+fire("CHAT_MSG_ADDON","BW_Sirus1",payload,"PARTY","Partner")
+fire("CHAT_MSG_ADDON","BW_Sirus1",payload,"PARTY","Partner")
+assert(syncs==1)
+combatant.OnSync,IsInGroup,GetNumGroupMembers,UnitName=oldSync,oldGroup,oldSize,oldName
+advance(1)
+spell("SPELL_CAST_START",69057)
+expect("LordMarrowgar",69057,18)
+spell("SPELL_AURA_APPLIED",69076)
+expect("LordMarrowgar","active",20)
+spell("SPELL_AURA_REMOVED",69076)
+fire("ENCOUNTER_END",1,"Boss",3,10,1)
+assert(not R.mods.LordMarrowgar.inCombat)
+enter("Цитадель Ледяной Короны",605,631,"raid",5,36612)
+advance(2)
+fire("PLAYER_REGEN_DISABLED")
+spell("SPELL_AURA_APPLIED",69076)
+expect("LordMarrowgar","active",30)
+enter("Halls of Lightning",525,602,"party",3,28923)
+assert(R.mods.KeyLoken.inCombat and not R.mods.Loken.inCombat)
+expect("KeyLoken",52960,20)
+expect("KeyLoken",199075,6)
+spell("SPELL_CAST_START",52960)
+expect("KeyLoken",52960,24)
+expect("KeyLoken",199075,10)
+advance(5)
+enter("Чертоги Молний",526,602,"party",2,28923)
+assert(R.mods.Loken.inCombat and not R.mods.KeyLoken.inCombat)
+advance(4)
+enter("Untranslated instance",0,602,"party",8,28923)
+assert(R.mods.KeyLoken.inCombat and not R.mods.Loken.inCombat)
+enter("Capital",0,0,"none",0,nil)
+SlashCmdList.bw("test")
+SlashCmdList.bw("stop")
+SlashCmdList.bw("move")
+SlashCmdList.bw("move")
+BigWigsOptions:Build()
+local tableFunc=LibStub("AceConfigRegistry-3.0"):GetOptionsTable("BigWigs")
+assert(tableFunc("dialog","AceConfigDialog-3.0"))
+SlashCmdList.bw("")
+assert(BigWigsOptions:IsOpen())
+SlashCmdList.lw("")
+advance(0.1)
+assert(not BigWigsOptions:IsOpen())
+local count,errors,timers=0,0,0
+local restricted=false
+for _,m in ipairs(R.list) do
+	timers=timers+#m.timers
+	for key,rule in pairs(m.roles) do
+		if rule=="Tank" then
+			assert(not m:AllowsRole(key))
+			BigWigsLoader.db.profile.roleFilter=false
+			assert(m:AllowsRole(key))
+			BigWigsLoader.db.profile.roleFilter=true
+			restricted=true
+		end
+	end
+	if m.combat then
+		local ok,err=pcall(function()
+			kind=m.addon.kind=="RAID" and "raid" or "party"
+			diff=kind=="raid" and 3 or m.challengeID and 3 or 2
+			advance(2)
+			R:StartCombat(m,0,false)
+			if m.inCombat then count=count+1 end
+			R:EndCombat(m,true)
+		end)
+		if not ok then
+			errors=errors+1
+			if errors<16 then print("FAIL",m.id,err) end
+		end
+	end
+end
+print("TEST openings",count,"timers",timers,"bars",#log,"errors",errors)
+assert(restricted and errors==0 and count==486 and timers==1668 and #R.AddOns==31 and #R.list==511)

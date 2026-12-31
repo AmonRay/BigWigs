@@ -22,36 +22,6 @@ local function CopyTable(settingsTable)
 end
 
 --------------------------------------------------------------------------------
--- Addons creating bars
---
-
--- Allows addons to show a custom bar to the user
-function API.CreateBarFromAddon(addonName, barText, barIcon, barTime)
-	if type(addonName) ~= "string" or strlenutf8(addonName) < 3 or addonName:find("^ +$") then error("Invalid addon name for bar creation.") return end
-	if type(barText) ~= "string" or strlenutf8(barText) < 2 or barText:find("^ +$") then error("Invalid text for bar creation.") return end
-	local iconType = type(barIcon)
-	if iconType ~= "string" and iconType ~= "number" then error("Invalid icon for bar creation.") return end
-	if type(barTime) ~= "number" then error("Invalid bar time for bar creation.") return end
-	local L = API:GetLocale("BigWigs")
-	addonTbl.loaderPublic.Print(L.showAddonBar:format(addonName, barText))
-	addonTbl.LoadAndEnableCore()
-	addonTbl.loaderPublic:SendMessage("BigWigs_StartBar", nil, nil, barText, barTime, barIcon)
-	addonTbl.loaderPublic:SendMessage("BigWigs_Timer", nil, nil, barTime, barTime, barText, 0, barIcon, false, true)
-end
-
--- Allows addons to send custom bars to the group
-function API.SendBarToGroup(addonName, barText, barTime)
-	if type(addonName) ~= "string" or strlenutf8(addonName) < 3 or addonName:find("^ +$") then error("Invalid addon name for bar creation.") return end
-	if type(barText) ~= "string" or strlenutf8(barText) < 2 or barText:find("^ +$") then error("Invalid text for bar creation.") return end
-	if type(barTime) ~= "number" or barTime < 3 then error("Invalid bar time for bar creation.") return end
-	addonTbl.LoadAndEnableCore()
-	local bars = BigWigs:GetPlugin("Bars", true)
-	if bars then
-		bars:SendCustomBarToGroup(barText, barTime)
-	end
-end
-
---------------------------------------------------------------------------------
 -- Bar Styles
 --
 
@@ -91,7 +61,7 @@ end
 --
 
 if addonTbl.isForever then
-	local UnitNameUnmodified = UnitNameUnmodified
+	local UnitNameUnmodified = UnitNameUnmodified or UnitName
 	function API.UnitName(unit)
 		local name, surname = UnitNameUnmodified(unit)
 		if not name then
@@ -102,7 +72,7 @@ if addonTbl.isForever then
 		return name
 	end
 else
-	local UnitNameUnmodified = UnitNameUnmodified
+	local UnitNameUnmodified = UnitNameUnmodified or UnitName
 	function API.UnitName(unit, trimServer)
 		local name, server = UnitNameUnmodified(unit)
 		if not name then
@@ -286,89 +256,6 @@ function API.GetProfileList()
 	return profileList
 end
 
-do
-	local popup = CreateFrame("Frame", nil, UIParent)
-	popup:Hide()
-	popup:SetPoint("CENTER", UIParent, "CENTER")
-	popup:SetSize(400, 72)
-	popup:EnableMouse(true) -- Do not allow click-through on the frame
-	popup:SetFrameStrata("TOOLTIP")
-	popup:SetFrameLevel(120) -- Lots of room to draw under it
-	popup:SetFixedFrameStrata(true)
-	popup:SetFixedFrameLevel(true)
-
-	local border = CreateFrame("Frame", nil, popup, "DialogBorderOpaqueTemplate")
-	border:SetAllPoints(popup)
-
-	local textFrame = popup:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-	textFrame:SetSize(370, 0)
-	textFrame:SetPoint("TOP", 0, -16)
-	textFrame:SetText("BigWigs")
-
-	local function newButton(newText)
-		local button = CreateFrame("Button", nil, popup)
-		button:SetSize(128, 21)
-		button:SetNormalFontObject(GameFontNormal)
-		button:SetHighlightFontObject(GameFontHighlight)
-		button:SetNormalTexture(130763) -- "Interface\\Buttons\\UI-DialogBox-Button-Up"
-		button:GetNormalTexture():SetTexCoord(0.0, 1.0, 0.0, 0.71875)
-		button:SetPushedTexture(130761) -- "Interface\\Buttons\\UI-DialogBox-Button-Down"
-		button:GetPushedTexture():SetTexCoord(0.0, 1.0, 0.0, 0.71875)
-		button:SetHighlightTexture(130762) -- "Interface\\Buttons\\UI-DialogBox-Button-Highlight"
-		button:GetHighlightTexture():SetTexCoord(0.0, 1.0, 0.0, 0.71875)
-		button:SetText(newText)
-		return button
-	end
-
-	local acceptButton = newButton(ACCEPT)
-	acceptButton:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -6, 16)
-	local cancelButton = newButton(CANCEL)
-	cancelButton:SetPoint("LEFT", acceptButton, "RIGHT", 13, 0)
-	popup:SetScript("OnKeyDown", function(_, key)
-		if key == "ESCAPE" then
-			cancelButton:Click()
-		end
-	end)
-
-	-- addonName: Input the name of YOUR addon, i.e. the addon making the profile request
-	-- profileName: If the profile you're trying to swap to doesn't exist, this function will return false, it will return true if the profile was found and the popup was displayed to the user
-	-- optionalCallbackFunction: You can supply a callback function that will return false if the user declined the profile import, and true if the user accepted.
-	function API.SwapProfile(addonName, profileName, optionalCallbackFunction)
-		if type(addonName) ~= "string" or strlenutf8(addonName) < 3 or addonName:find("^ +$") then error("Invalid addon name for profile import.") return end
-		if type(profileName) ~= "string" then error("Invalid profile name for profile import.") return end
-		if not API.IsValidProfile(profileName) then return false end
-		if optionalCallbackFunction and type(optionalCallbackFunction) ~= "function" then error("Invalid custom callback function for the profile you want to swap to.") return end
-		if profileName == API.GetProfileName() then error("You cannot swap to the same profile.") return end
-		popup:Show()
-		textFrame:SetText(API:GetLocale("BigWigs").confirm_profile_swap:format(addonName, profileName))
-		local height = 70 + textFrame:GetHeight()
-		popup:SetHeight(height)
-
-		acceptButton:ClearAllPoints()
-		acceptButton:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -6, 16)
-
-		acceptButton:SetScript("OnClick", function()
-			popup:Hide()
-			acceptButton:SetScript("OnClick", nil)
-			cancelButton:SetScript("OnClick", nil)
-			addonTbl.loaderPublic.db:SetProfile(profileName)
-			if optionalCallbackFunction then
-				optionalCallbackFunction(true)
-			end
-		end)
-		cancelButton:SetScript("OnClick", function()
-			popup:Hide()
-			cancelButton:SetScript("OnClick", nil)
-			acceptButton:SetScript("OnClick", nil)
-			if optionalCallbackFunction then
-				optionalCallbackFunction(false)
-			end
-		end)
-		return true
-	end
-end
-
---------------------------------------------------------------------------------
 -- Slash commands
 --
 
@@ -399,34 +286,15 @@ do
 end
 
 --------------------------------------------------------------------------------
--- Specialization (LibSpecialization)
---
-
-do
-	local listID, listRole, listPosition = {}, {}, {}
-	do
-		local LibSpec = LibStub("LibSpecialization", true)
-		if LibSpec then
-			local function addToTable(specID, role, position, playerName)
-				listID[playerName] = specID
-				listRole[playerName] = role
-				listPosition[playerName] = position
-			end
-			local lsTable = {}
-			LibSpec.RegisterGroup(lsTable, addToTable)
-			LibSpec.RegisterGuild(lsTable, addToTable)
-		end
-	end
-	function API.GetSpecializationID(playerName)
-		return listID[playerName]
-	end
-	function API.GetSpecializationRole(playerName)
-		return listRole[playerName]
-	end
-	function API.GetSpecializationPosition(playerName)
-		return listPosition[playerName]
-	end
+-- Player specialization comes from the MoP client.
+function API.GetSpecializationID(player)
+	if player == UnitName("player") then return GetSpecialization and GetSpecialization() end
 end
+function API.GetSpecializationRole(player) return UnitGroupRolesAssigned(player) end
+function API.GetSpecializationPosition(player)
+	if player == UnitName("player") then return select(3, addonTbl.compat.Specialization.MySpecialization()) end
+end
+
 
 --------------------------------------------------------------------------------
 -- Spell renames
@@ -525,7 +393,7 @@ do
 		if owner and owner.UpdateTooltip then
 			owner:UpdateTooltip()
 		elseif self.shouldRefreshData then -- TOOLTIP_DATA_UPDATE
-			self:RefreshData()
+			if self.RefreshData then self:RefreshData() end
 		end
 	end)
 	function API.GetTooltip()
@@ -581,10 +449,10 @@ do
 	function API.IsValidFrame(frameName)
 		if type(frameName) ~= "string" then return false end
 		local frame = _G[frameName]
-		if type(frame) ~= "table" or type(frame.IsObjectType) ~= "function" or type(frame.IsForbidden) ~= "function" or type(frame.GetWidth) ~= "function" then
+		if type(frame) ~= "table" or type(frame.IsObjectType) ~= "function" or type(frame.GetWidth) ~= "function" then
 			return false
 		else
-			local success, isForbidden = pcall(frame.IsForbidden, frame)
+			local success, isForbidden = pcall(function() return frame.IsForbidden and frame:IsForbidden() end)
 			if not success or isForbidden then return false end
 
 			local isFrameSuccess, isFrame = pcall(frame.IsObjectType, frame, "Frame")
@@ -605,7 +473,7 @@ do
 end
 
 do
-	local IsKnownFile = C_UIFileAsset.IsKnownFile
+	local IsKnownFile = function(path) return type(path) == "string" and path ~= "" end
 	function API.IsValidMediaPath(mediaPath)
 		local mediaType = type(mediaPath)
 		if mediaType == "string" then

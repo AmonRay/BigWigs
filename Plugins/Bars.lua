@@ -651,7 +651,7 @@ do
 			bar:SetBackgroundColor(colors:GetColor("barBackground", module, key))
 			bar:SetTextColor(colors:GetColor("barText", module, key))
 			bar:SetShadowColor(colors:GetColor("barTextShadow", module, key))
-			if db.icon and db.iconTooltip and type(key) == "number" and key > 0 then
+			if bar.candyBarIconFrame.EnableMouse and db.icon and db.iconTooltip and type(key) == "number" and key > 0 then
 				bar.candyBarIconFrame.bwID = key
 				bar:Set("bigwigs:tooltip", key)
 				bar.candyBarIconFrame:SetScript("OnEnter", OnEnterIcon)
@@ -748,7 +748,7 @@ do
 						iconBorder:SetBackdropBorderColor(db.borderColor[1], db.borderColor[2], db.borderColor[3], db.borderColor[4])
 					end
 				else
-					bar.candyBarIconFrameBackdrop:ClearBackdrop()
+					bar.candyBarIconFrameBackdrop:SetBackdrop(nil)
 					bar.candyBarIconFrameBackdrop:Hide()
 					border:SetPoint("TOPLEFT", bar, "TOPLEFT", -borderOffset, borderOffset)
 					border:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", borderOffset, -borderOffset)
@@ -762,9 +762,9 @@ do
 					border:SetBackdropBorderColor(db.borderColor[1], db.borderColor[2], db.borderColor[3], db.borderColor[4])
 				end
 			else
-				bar.candyBarBackdrop:ClearBackdrop()
+				bar.candyBarBackdrop:SetBackdrop(nil)
 				bar.candyBarBackdrop:Hide()
-				bar.candyBarIconFrameBackdrop:ClearBackdrop()
+				bar.candyBarIconFrameBackdrop:SetBackdrop(nil)
 				bar.candyBarIconFrameBackdrop:Hide()
 			end
 			styleToApply.ApplyStyle(bar)
@@ -791,7 +791,7 @@ do
 			bar:SetBackgroundColor(colors:GetColor("barBackground", module, key))
 			bar:SetTextColor(colors:GetColor("barText", module, key))
 			bar:SetShadowColor(colors:GetColor("barTextShadow", module, key))
-			if db.icon and db.iconTooltip and type(key) == "number" and key > 0 then
+			if bar.candyBarIconFrame.EnableMouse and db.icon and db.iconTooltip and type(key) == "number" and key > 0 then
 				bar.candyBarIconFrame.bwID = key
 				bar:Set("bigwigs:tooltip", key)
 				bar.candyBarIconFrame:SetScript("OnEnter", OnEnterIcon)
@@ -888,7 +888,7 @@ do
 						iconBorder:SetBackdropBorderColor(db.borderColor[1], db.borderColor[2], db.borderColor[3], db.borderColor[4])
 					end
 				else
-					bar.candyBarIconFrameBackdrop:ClearBackdrop()
+					bar.candyBarIconFrameBackdrop:SetBackdrop(nil)
 					bar.candyBarIconFrameBackdrop:Hide()
 					border:SetPoint("TOPLEFT", bar, "TOPLEFT", -borderOffset, borderOffset)
 					border:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", borderOffset, -borderOffset)
@@ -902,9 +902,9 @@ do
 					border:SetBackdropBorderColor(db.borderColor[1], db.borderColor[2], db.borderColor[3], db.borderColor[4])
 				end
 			else
-				bar.candyBarBackdrop:ClearBackdrop()
+				bar.candyBarBackdrop:SetBackdrop(nil)
 				bar.candyBarBackdrop:Hide()
-				bar.candyBarIconFrameBackdrop:ClearBackdrop()
+				bar.candyBarIconFrameBackdrop:SetBackdrop(nil)
 				bar.candyBarIconFrameBackdrop:Hide()
 			end
 			styleToApply.ApplyStyle(bar)
@@ -925,12 +925,6 @@ end
 --
 
 do
-	local testCount = 0
-	local testIcons = {
-		"Interface\\AddOns\\BigWigs\\Media\\Icons\\minimap_legacy.tga",
-		"Interface\\AddOns\\BigWigs\\Media\\Icons\\minimap_raid.tga",
-		"Interface\\AddOns\\BigWigs\\Media\\Icons\\minimap_party.tga",
-	}
 	local function HiddenOnRetail() return not BigWigsLoader.isRetail end
 	local function IsNormalAnchorPointDefault() return db.normalPosition[5] == plugin.defaultDB.normalPosition[5] end
 	local function IsExpAnchorPointDefault()
@@ -950,32 +944,6 @@ do
 	local function IsBarDecorationDisabledOrTimeDisabled() return not db.time or not currentBarStyler.barDecorationEnabled end
 	local function IsBarDecorationDisabledOrIconDisabled() return not db.icon or not currentBarStyler.barDecorationEnabled end
 	local function IsDetachedIconDisabled() return not db.icon or not db.detachedIcon or not currentBarStyler.barDecorationEnabled end
-
-	local inTestMode = false
-	local StartTest, StopTest
-	do
-		local timer = nil
-		local function QueueEditModeEvents()
-			local duration = C_EncounterTimeline.AddEditModeEvents()
-			timer = plugin:ScheduleTimer(QueueEditModeEvents, duration)
-		end
-
-		function StartTest()
-			inTestMode = true
-			if not timer then
-				QueueEditModeEvents()
-			end
-		end
-
-		function StopTest()
-			inTestMode = false
-			if timer then
-				plugin:CancelTimer(timer)
-				timer = nil
-				C_EncounterTimeline.CancelEditModeEvents()
-			end
-		end
-	end
 
 	plugin.pluginOptions = {
 		type = "group",
@@ -1016,37 +984,7 @@ do
 				width = 1.5,
 				order = 0.2,
 			},
-			testButton = BigWigsLoader.isRetail and {
-				type = "execute",
-				name = function()
-					if inTestMode then
-						return L.stopTest
-					else
-						return L.startTest
-					end
-				end,
-				func = function()
-					if inTestMode then
-						StopTest()
-					else
-						StartTest()
-					end
-				end,
-				width = 1.5,
-				order = 0.4,
-			} or {
-				type = "execute",
-				name = L.testBarsBtn,
-				desc = L.testBarsBtn_desc,
-				func = function()
-					testCount = testCount + 1
-					local time = math.random(11, 30)
-					plugin:SendMessage("BigWigs_StartBar", plugin, nil, BigWigsAPI:GetLocale("BigWigs: Common").count:format(L.test, testCount), time, testIcons[(testCount%3)+1])
-					plugin:SendMessage("BigWigs_Timer", plugin, nil, time, time, BigWigsAPI:GetLocale("BigWigs: Common").count:format(L.test, testCount), 0, testIcons[(testCount%3)+1], false, true)
-				end,
-				width = 1.5,
-				order = 0.4,
-			},
+			testButton = {type="execute",name=L.testBarsBtn,func=function() SlashCmdList.bw("test") end,order=0.4},
 			custom = {
 				type = "group",
 				name = L.general,
@@ -2738,16 +2676,17 @@ do
 		display:SetMovable(true)
 		display:SetResizable(true)
 		display:RegisterForDrag("LeftButton")
-		display:SetResizeBounds(minBarWidth, minBarHeight, maxBarWidth, maxBarHeight)
+		display:SetMinResize(minBarWidth, minBarHeight)
+		display:SetMaxResize(maxBarWidth, maxBarHeight)
 		display:SetFrameStrata("HIGH")
-		display:SetFixedFrameStrata(true)
+
 		display:SetFrameLevel(frameLevel)
-		display:SetFixedFrameLevel(true)
+
 		display:SetSize(width, height)
 		positionDBToUse[display] = position
 		local bg = display:CreateTexture(nil, "BACKGROUND")
 		bg:SetAllPoints(display)
-		bg:SetColorTexture(0, 0, 0, 0.3)
+		bg:SetTexture(0, 0, 0, 0.3)
 		display.background = bg
 		local header = display:CreateFontString(nil, "ARTWORK")
 		header:SetFont(plugin:GetDefaultFont(12))
@@ -2872,9 +2811,7 @@ do
 		self:RegisterMessage("BigWigs_ProfileUpdate", updateProfile)
 		self:RegisterMessage("BigWigs_UpdateColors", updateColors)
 
-		-- custom bars
-		self:RegisterMessage("BigWigs_PluginComm")
-		self:RegisterMessage("DBM_AddonMessage")
+
 	end
 end
 
@@ -3239,14 +3176,14 @@ do
 		self:StopSpecificBar(nil, module, text, eventId)
 		local bar = self:CreateBar(module, key, text, time, eventId, spellIndicators)
 		bar:Set("bigwigs:move", moveBar)
-		if db.icon and db.iconTooltip and type(key) == "number" and key > 0 then
+		if bar.candyBarIconFrame.EnableMouse and db.icon and db.iconTooltip and type(key) == "number" and key > 0 then
 			bar.candyBarIconFrame.bwID = key
 			bar:Set("bigwigs:tooltip", key)
 			bar.candyBarIconFrame:SetScript("OnEnter", OnEnterIcon)
 			bar.candyBarIconFrame:SetScript("OnLeave", OnLeaveIcon)
 			bar.candyBarIconFrame:EnableMouse(true)
 		end
-		bar:SetPauseWhenDone(maxQueueDuration)
+		bar.isApproximate = maxQueueDuration == true
 		if db.emphasize and time < db.emphasizeTime then
 			if db.emphasizeRestart and maxTime and maxTime > db.emphasizeTime then
 				bar:Start(db.emphasizeTime)
@@ -3517,151 +3454,3 @@ function plugin:SetBarExpiring(bar, freshBar)
 	end
 	bar:Set("bigwigs:emphasized", true)
 end
-
---------------------------------------------------------------------------------
--- Custom Bars
---
-
-local function ConvertTimeStringToSeconds(input)
-	if type(input) == "nil" then return end
-	if tonumber(input) then return tonumber(input) end
-	if type(input) == "string" then
-		input = input:trim()
-		if input:find(":") then
-			local _, _, m, s = input:find("^(%d+):(%d+)$")
-			if not tonumber(m) or not tonumber(s) then return end
-			return (tonumber(m) * 60) + tonumber(s)
-		elseif input:find("^%d+mi?n?$") then
-			local _, _, t = input:find("^(%d+)mi?n?$")
-			return tonumber(t) * 60
-		end
-	end
-end
-
-local ReplaceIconWithTexture
-do
-	local markerIcons = {
-		"|T137001:0|t",
-		"|T137002:0|t",
-		"|T137003:0|t",
-		"|T137004:0|t",
-		"|T137005:0|t",
-		"|T137006:0|t",
-		"|T137007:0|t",
-		"|T137008:0|t",
-	}
-
-	function ReplaceIconWithTexture(msg)
-		local id = tonumber(msg)
-		if id and id >= 1 and id <= 8 then
-			return markerIcons[id]
-		end
-	end
-end
-
-local startCustomBar
-do
-	local timers, prevBars
-	function startCustomBar(bar, nick, localOnly, isDBM)
-		if not timers then timers, prevBars = {}, {} end
-
-		local seconds, barText
-		if localOnly then
-			seconds, barText, nick = bar, localOnly, L.localTimer
-		else
-			if prevBars[bar] and GetTime() - prevBars[bar] < 1.2 then return end -- Throttle
-			prevBars[bar] = GetTime()
-			if not UnitIsGroupLeader(nick) and not UnitIsGroupAssistant(nick) then return end
-			seconds, barText = bar:match("(%S+) (.*)")
-			seconds = ConvertTimeStringToSeconds(seconds)
-			if type(seconds) ~= "number" or type(barText) ~= "string" or seconds < 0 then
-				return
-			end
-		end
-
-		local id = "bwcb" .. nick .. barText
-		if timers[id] then
-			plugin:CancelTimer(timers[id])
-			timers[id] = nil
-		end
-
-		barText = barText:gsub("{[Rr][Tt](%d)}", ReplaceIconWithTexture)
-		if not localOnly then
-			BigWigs:Print(L.customBarStarted:format(barText, isDBM and "DBM" or "BigWigs", nick))
-		end
-		nick = nick:gsub("%-.+", "*") -- Remove server name
-		if seconds == 0 then
-			plugin:SendMessage("BigWigs_StopBar", plugin, nick..": "..barText)
-		else
-			timers[id] = plugin:ScheduleTimer(function()
-				timers[id] = nil
-				plugin:SendMessage("BigWigs_Message", plugin, false, L.timerFinished:format(nick, barText), "yellow", 134376)
-			end, seconds)
-			local text = nick..": "..barText
-			plugin:SendMessage("BigWigs_StartBar", plugin, id, text, seconds, 134376) -- 134376 = "Interface\\Icons\\INV_Misc_PocketWatch_01"
-			plugin:SendMessage("BigWigs_Timer", plugin, id, 9, 9, text, 0, 134376, false, true)
-		end
-	end
-end
-
-function plugin:DBM_AddonMessage(_, sender, prefix, seconds, text)
-	if prefix == "U" then
-		startCustomBar(seconds.." "..text, sender, nil, true)
-	end
-end
-
-function plugin:BigWigs_PluginComm(_, msg, seconds, sender)
-	if seconds then
-		if msg == "CBar" then
-			startCustomBar(seconds, sender)
-		end
-	end
-end
-
-do
-	local SendAddonMessage = BigWigsLoader.SendAddonMessage
-	local dbmPrefix = BigWigsLoader.dbmPrefix
-	local times
-	function plugin:SendCustomBarToGroup(message, duration)
-		if not duration or duration < 3 then BigWigs:Print(L.wrongTime) return end
-		if not IsInGroup() or (not UnitIsGroupLeader("player") and not UnitIsGroupAssistant("player")) then BigWigs:Print(L.requiresLeadOrAssist) return end
-		if not plugin:IsEnabled() then BigWigs:Enable() end
-
-		if not times then times = {} end
-		local t = GetTime()
-		local id = duration .." ".. message
-		if not times[id] or (times[id] and (times[id] + 1) < t) then
-			times[id] = t
-			local barTextForPrinting = message:gsub("{[Rr][Tt](%d)}", ReplaceIconWithTexture)
-			BigWigs:Print(L.sendCustomBar:format(barTextForPrinting))
-			plugin:Sync("CBar", id)
-			local result = SendAddonMessage(dbmPrefix, ("\t1\tU\t%d\t%s"):format(duration, message), IsInGroup(2) and "INSTANCE_CHAT" or "RAID") -- DBM message
-			if type(result) == "number" and result ~= 0 then
-				BigWigs:Error("BigWigs: Failed to send raid bar. Error code: ".. result)
-			end
-		end
-	end
-end
-
--------------------------------------------------------------------------------
--- Slashcommand
---
-
-BigWigsAPI.RegisterSlashCommand("/raidbar", function(input)
-	local seconds, barText = input:match("(%S+) (.*)")
-	if not seconds or not barText then BigWigs:Print(L.wrongCustomBarFormat) return end
-	seconds = ConvertTimeStringToSeconds(seconds)
-	plugin:SendCustomBarToGroup(barText, seconds)
-end)
-
-BigWigsAPI.RegisterSlashCommand("/localbar", function(input)
-	if not plugin:IsEnabled() then BigWigs:Enable() end
-
-	local seconds, barText = input:match("(%S+) (.*)")
-	if not seconds or not barText then BigWigs:Print(L.wrongCustomBarFormat:gsub("/raidbar", "/localbar")) return end
-
-	seconds = ConvertTimeStringToSeconds(seconds)
-	if not seconds then BigWigs:Print(L.wrongTime) return end
-
-	startCustomBar(seconds, plugin:UnitName("player"), barText)
-end)

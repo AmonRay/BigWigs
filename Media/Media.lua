@@ -26,15 +26,15 @@ do
 	media:Register(SOUND, "BigWigs: Alarm", "Interface\\AddOns\\BigWigs\\Media\\Sounds\\Alarm.ogg")
 
 	-- Ingame sounds
-	media:Register(SOUND, "BigWigs: ".. L.FlagTaken, 569200) -- Sound\\Spells\\PVPFlagTaken
-	media:Register(SOUND, "BigWigs: ".. L.Beware, 543587) -- Sound\\Creature\\AlgalonTheObserver\\UR_Algalon_BHole01
-	media:Register(SOUND, "BigWigs: ".. L.Destruction, 553193) -- Sound\\Creature\\KilJaeden\\KILJAEDEN02
-	media:Register(SOUND, "BigWigs: ".. L.RunAway, 552035) -- Sound\\Creature\\HoodWolf\\HoodWolfTransformPlayer01
+	media:Register(SOUND, "BigWigs: ".. L.FlagTaken, "Sound\\\\Spells\\\\PVPFlagTaken.ogg")
+	media:Register(SOUND, "BigWigs: ".. L.Beware, "Sound\\\\Creature\\\\AlgalonTheObserver\\\\UR_Algalon_BHole01.ogg")
+	media:Register(SOUND, "BigWigs: ".. L.Destruction, "Sound\\\\Creature\\\\KilJaeden\\\\KILJAEDEN02.ogg")
+	media:Register(SOUND, "BigWigs: ".. L.RunAway, "Sound\\\\Creature\\\\HoodWolf\\\\HoodWolfTransformPlayer01.ogg")
 
 	-- Ingame sounds used for raid warning messages
-	media:Register(SOUND, "BigWigs: Raid Warning", 567397) -- Sound\\Interface\\RaidWarning
-	media:Register(SOUND, "BigWigs: Ready Check", 567478) -- Sound\\Interface\\levelup2 (SOUNDKIT.READY_CHECK)
-	--media:Register(SOUND, "BigWigs: Raid Boss Whisper", 876098) -- Sound\\Interface\\UI_RaidBossWhisperWarning
+	media:Register(SOUND, "BigWigs: Raid Warning", "Sound\\\\Interface\\\\RaidWarning.ogg")
+	media:Register(SOUND, "BigWigs: Ready Check", "Sound\\\\Interface\\\\levelup2.ogg")
+	--media:Register(SOUND, "BigWigs: Raid Boss Whisper", "Sound\\\\Interface\\\\UI_RaidBossWhisperWarning.ogg")
 	if select(4, GetBuildInfo()) >= 120000 then
 		-- Midnight text warning sounds
 		media:Register(SOUND, "BigWigs: Encounter Warning: Low", 7670699)
