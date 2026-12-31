@@ -1,6 +1,8 @@
 """Build the three Reborn addon folders. Installing never replaces a different file."""
 import argparse
-import hashlib
+import sys
+sys.dont_write_bytecode=True
+from dbm_source import digest, revision, snapshot
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import xml.etree.ElementTree as ET
@@ -8,7 +10,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = {'BigWigs': ROOT/'BigWigs', 'LittleWigs': ROOT/'LittleWigs',
            '!InnK-Libs': ROOT/'!InnK-Libs'/'!InnK-Libs'}
-DBM = Path(r'D:\World of Warcraft 3.3.5a\Interface\AddOns')
+
 
 def scripts(f):
     if f.suffix == '.xml':
@@ -53,7 +55,7 @@ def verify_dbm(db):
         for manifest in folder.glob('DBM-*.sha256'):
             for line in manifest.read_text('utf-8-sig').splitlines():
                 expected, path = line.split('  ',1)
-                assert hashlib.sha256((db/path).read_bytes()).hexdigest()==expected, path
+                assert digest(db/path)==expected, path
                 n += 1
     print('DBM source files verified:',n)
 
@@ -88,10 +90,15 @@ def install(files, target):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--verify-dbm',nargs='?',type=Path,const=DBM)
+    parser.add_argument('--verify-dbm',action='store_true')
     parser.add_argument('--install',type=Path)
     args = parser.parse_args()
-    if args.verify_dbm: verify_dbm(args.verify_dbm)
+    ref=revision(SOURCES['BigWigs']/'BigWigs.toc')
+    if ref != revision(SOURCES['LittleWigs']/'LittleWigs.toc'):
+        raise ValueError('BigWigs and LittleWigs were generated from different DBM commits')
+    if args.verify_dbm:
+        with snapshot(ref) as (db,_):
+            verify_dbm(db)
     files = collect()
     build(files)
     if args.install: install(files,args.install)

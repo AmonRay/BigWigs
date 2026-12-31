@@ -1,6 +1,8 @@
-"""Import active PvE modules from a local Sirus DBM. Run from either checkout."""
+"""Import PvE modules from the official DBM_For_Sirus main branch or a pinned commit."""
 import argparse
-import hashlib
+import sys
+sys.dont_write_bytecode=True
+from dbm_source import REMOTE, TOC_FIELD, digest, snapshot
 import json
 import re
 from pathlib import Path
@@ -53,7 +55,7 @@ def locales(core):
     put(BW / 'Sirus/Roles.lua',''.join(rows)+'BigWigs.Sirus.specs = specRoleTable\n')
     source = ['localization.en.lua','localization.ru.lua','commonlocal.en.lua','commonlocal.ru.lua',
               'modules/objects/Localization.lua','modules/Dungeons.lua','modules/SpecRole.lua']
-    put(BW / 'DBM-core.sha256',''.join(f'{hashlib.sha256((core/name).read_bytes()).hexdigest()}  DBM-Core/{name}\n' for name in source))
+    put(BW / 'DBM-core.sha256',''.join(f'{digest(core/name)}  DBM-Core/{name}\n' for name in source))
 
 def pack(name, meta, files):
     def field(key, ru=False):
@@ -84,14 +86,14 @@ def pack(name, meta, files):
             assert not re.search(r':New\w*Timer\(|DBT:|:Start\(', active(data))
             continue
         rel = path.relative_to(next(p for p in path.parents if p.name == name)).as_posix()
-        audit.append((name+'/'+rel, hashlib.sha256(path.read_bytes()).hexdigest()))
+        audit.append((name+'/'+rel, digest(path)))
         # Keep each file's original varargs, private locals, event callbacks and early returns.
         rows.append('\n-- '+rel+'\ndo\nlocal function loadModule(...)\n')
         rows.append('\n'.join(line.rstrip() for line in data.splitlines()))
         rows.append('\nend\nloadModule(pack.modId, pack.private)\nend\n')
     return ''.join(rows),audit
 
-def main(db):
+def main(db,commit):
     core = db/'DBM-Core'
     assert (core/'DBM-Core.toc').is_file(), db
     todo = {BW:[],LW:[]}
@@ -104,6 +106,7 @@ def main(db):
                  if s.strip().lower().endswith('.lua') and not s.strip().startswith('#')]
         target = BW if kind=='RAID' else LW
         data,audit = pack(toc.stem,meta,paths)
+        audit.append((toc.relative_to(db).as_posix(),digest(toc)))
         todo[target].append((toc.stem[4:]+'.lua',data,audit))
     assert all(todo.values())
     locales(core)
@@ -121,9 +124,15 @@ def main(db):
         put(folder/'DBM-sources.sha256','\n'.join(hashes)+'\n')
         toc = folder/(folder.name+'.toc')
         prefix = read(toc).split('# Sirus modules')[0]
+        origin = TOC_FIELD+REMOTE+'/tree/'+commit
+        if TOC_FIELD in prefix:
+            prefix=re.sub(r'^## X-DBM-Source: .+$',origin,prefix,flags=re.M)
+        else:
+            prefix=prefix.replace('## Version: sirus-reborn','## Version: sirus-reborn\n'+origin)
         put(toc,prefix+'# Sirus modules\n'+'\n'.join(manifest)+'\n')
         print(folder.name,len(packs),'packs,',len(hashes),'files')
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('addons',type=Path,nargs='?',default=Path(r'D:\World of Warcraft 3.3.5a\Interface\AddOns'))
-    main(parser.parse_args().addons)
+    parser.add_argument('--revision',default='main',help='main or a full commit SHA')
+    with snapshot(parser.parse_args().revision) as (db,commit):
+        main(db,commit)
