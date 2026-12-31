@@ -194,6 +194,7 @@ end
 function T:SetColor() end
 function M:Stop()
 	self:DestroyFrame()
+	self:ClearIcons()
 	self:Unschedule()
 	for notice in pairs(self.combined) do notice.targets=nil end
 	wipe(self.combined)

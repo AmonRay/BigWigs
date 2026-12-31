@@ -208,6 +208,7 @@ function M:GetIcon(name)
 	local unit=R:GetRaidUnitId(name) or name
 	if unit then return GetRaidTargetIndex(unit) end
 end
+local removeOptions={RemoveDI=true,RemoveHOP=true,RemoveImmunes=true,CancelBuff=true,RemoveHealthBuffs=true,RemoveHealthBuffsInP3=true}
 local frameOptions={ShowFrame=true,FrameUpwards=true,FrameLocked=true,FrameClassColor=true}
 function M:Setting(key,label,default,group)
 	self.settings=self.settings or {}
@@ -215,7 +216,9 @@ function M:Setting(key,label,default,group)
 	self.Options[key]=default
 end
 function M:AddBoolOption(key,default)
-	if frameOptions[key] and (self.id=="Kal" or self.id=="LichKing") then
+	if removeOptions[key] then
+		self:Setting(key,self.localization.options[key],false,"aura")
+	elseif frameOptions[key] and (self.id=="Kal" or self.id=="LichKing") then
 		self:Setting(key,self.localization.options[key],default~=false,"frame")
 	else
 		self.Options[key]=default~=false
@@ -248,13 +251,11 @@ function M:RemoveOption(key) self.Options[key] = nil end
 local function ignore() end
 for _,name in ipairs({"SetRevision","SetMinSyncRevision","SetUsedIcons","SetModelID","SetModelScale","SetModelOffset",
 	"SetDetectCombatInVehicle","SetBossHPInfoToHighest","SetBossHealthInfo","AddTimerLine","AddMiscLine","GroupSpells",
-	"AddButton","AddArrowOption","AddInfoFrameOption","AddNamePlateOption","AddSetIconOption","EnableWBEngageSync",
-	"SetIcon","RemoveIcon","SetSortedIcon","ScanForMobs","ClearIcons"}) do
+	"AddButton","AddArrowOption","AddInfoFrameOption","AddNamePlateOption","EnableWBEngageSync"}) do
 	M[name] = ignore
 end
-R.Debug,R.SendVariableInfo,R.CancelBuff = ignore,ignore,ignore
+R.Debug,R.SendVariableInfo = ignore,ignore
 function R.Chat(...) if C.db.profile.announce then SendChatMessage(...) end end
-function R.Mark(...) if C.db.profile.mark then SetRaidTarget(...) end end
 local function panel()
 	return {Show=ignore, Hide=ignore, Clear=ignore, AddBoss=ignore, RemoveBoss=ignore, Update=ignore, SetHeader=ignore,
 		SetColumns=ignore, Register=ignore, Prepare=ignore, Disarm=ignore, ShowRunAway=ignore, ShowRunTo=ignore, IsShown=ignore}

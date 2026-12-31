@@ -121,6 +121,10 @@ GetQuestLogTitle=oldQuest
 fire("QUEST_LOG_UPDATE")
 assert(not R.Bars:GetBar("Quest"))
 assert(not R.mods.Loken.inCombat and not R.mods.KeyLoken.inCombat)
+SlashCmdList.bw("check")
+advance(0.5)
+advance(1.1)
+assert(BigWigsOptions.lastCheck)
 SlashCmdList.bw("test")
 SlashCmdList.bw("stop")
 SlashCmdList.bw("move")
@@ -151,6 +155,50 @@ for id,duration in pairs({Kal=60,LichKing=35}) do
 	m:RemoveEntry("Second")
 	m:DestroyFrame()
 	assert(not panel:IsShown() and #panel.rows==0)
+end
+-- Verify actual marker ownership, roster order, expiry and permission checks.
+do
+	local mod=R.mods.LordMarrowgar
+	local old={IsInGroup,UnitIsGroupLeader,GetRaidTargetIndex,SetRaidTarget,GetNumGroupMembers,UnitName,UnitGUID}
+	local marks={}
+	function IsInGroup() return true end
+	function UnitIsGroupLeader() return true end
+	function GetNumGroupMembers() return 2 end
+	function UnitName(u) if u=="party1" then return "Partner" end return old[6](u) end
+	function UnitGUID(u) if u=="party1" then return "0x0000000000000002" end return old[7](u) end
+	function GetRaidTargetIndex(u) return marks[u] end
+	function SetRaidTarget(u,i) marks[u]=i>0 and i or nil end
+	mod:SetIcon("Tester",1)
+	assert(not next(marks))
+	BigWigsLoader.db.profile.mark=true
+	mod:SetSortedIcon("roster",0.5,"Partner",8,2,true)
+	mod:SetSortedIcon("roster",0.5,"Tester",8,2,true)
+	assert(marks.player==8 and marks.party1==7)
+	marks.party1=2
+	mod:ClearIcons()
+	assert(marks.party1==2 and not marks.player)
+	mod:SetIcon("Tester",6,2)
+	assert(marks.player==6)
+	advance(2.1)
+	assert(not marks.player)
+	function UnitIsGroupLeader() return false end
+	mod:SetIcon("Tester",1)
+	assert(not marks.player)
+	BigWigsLoader.db.profile.mark=false
+	IsInGroup,UnitIsGroupLeader,GetRaidTargetIndex,SetRaidTarget,GetNumGroupMembers,UnitName,UnitGUID=unpack(old)
+end
+do
+	local buff,cancel,combat=UnitBuff,CancelUnitBuff,InCombatLockdown
+	local n=0
+	function UnitBuff(u,i) if i==1 then return "Hand of Protection" end end
+	function CancelUnitBuff() n=n+1 end
+	function InCombatLockdown() return true end
+	R.CancelBuff("player","Hand of Protection")
+	assert(n==0)
+	InCombatLockdown=combat
+	R.CancelBuff("player","Hand of Protection")
+	assert(n==1)
+	UnitBuff,CancelUnitBuff=buff,cancel
 end
 local count,errors,timers=0,0,0
 local restricted=false

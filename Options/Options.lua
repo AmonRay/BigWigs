@@ -47,6 +47,7 @@ local function encounter(m)
 	end
 	local function setting(key,rule)
 		local label=rule.label
+		if label then label=label:gsub("%$spell:(%d+)",function(id) return BigWigsLoader.GetSpellName(tonumber(id)) end) end
 		if not label or label==key then
 			local titles={
 				ShowFrame=ru and "Показывать список целей" or "Show targets",
@@ -57,6 +58,8 @@ local function encounter(m)
 			label=titles[key] or key
 		end
 		return {type="toggle",width="full",name=label,order=rule.group=="frame" and 0 or 10000,
+			disabled=function() return rule.group=="mark" and not BigWigsLoader.db.profile.mark end,
+			desc=rule.group=="aura" and (ru and "В бою появляется подсказка. Вне боя эффект снимается автоматически." or "Warn in combat. Remove the buff automatically out of combat.") or nil,
 			get=function() return not not m.Options[key] end,
 			set=function(_,value)
 				m.bw.db.profile.sirusOptions[key]=value
@@ -79,6 +82,14 @@ function opts:Build()
 	local main=group("Sirus Reborn",0)
 	main.args.test={type="execute",name=ru and "Проверить полосы" or "Test bars",func=test,order=1}
 	main.args.anchors={type="execute",name=ru and "Переместить блоки" or "Toggle anchors",func=move,order=2}
+	main.args.mark={type="toggle",width="full",order=3,
+		name=ru and "Расставлять рейдовые метки" or "Assign raid markers",
+		desc=ru and "Только для лидера и помощников. Выбор способностей доступен в настройках босса." or "Requires leader or assistant. Choose abilities in each encounter.",
+		get=function() return not not BigWigsLoader.db.profile.mark end,
+		set=function(_,value)
+			BigWigsLoader.db.profile.mark=value
+			if not value then for _,m in ipairs(R.list) do m:ClearIcons() end end
+		end}
 	for key,label in pairs({roleFilter=ru and "Фильтр по специализации" or "Filter by specialization",sound=ru and "Звуки" or "Sounds",announce=ru and "Объявлять в чат" or "Chat announcements"}) do
 		main.args[key]={type="toggle",name=label,order=3,
 			get=function() return not not BigWigsLoader.db.profile[key] end,
@@ -124,8 +135,43 @@ function opts:Open()
 	if not self.config then self:Build() end
 	dialog:Open("BigWigs")
 end
+-- Exercise the installed MoP frame, animation driver and AceTimer together.
+-- Keep the diagnostic bar distinct from active encounter and preview bars.
+local checking
+function opts:Check()
+	if checking or InCombatLockdown() then return end
+	local m=R.mods.LordMarrowgar
+	if not m or m.inCombat then return end
+	local timer
+	for _,t in ipairs(m.timers) do
+		if t.spellId==69076 and t.kind=="active" then timer=t break end
+	end
+	if not timer or not GetSpellInfo(69076) then
+		BigWigs:Print(ru and "Недоступны данные заклинания 69076" or "Missing spell data for 69076")
+		return
+	end
+	local label=(ru and "Проверка — " or "Check — ")..GetSpellInfo(69076)
+	local total=timer.timer
+	local count=0
+	for _,boss in ipairs(R.list) do count=count+#boss.timers end
+	checking=true
+	BigWigs:SendMessage("BigWigs_StartBar",m.bw,false,label,total,BigWigsLoader.GetSpellTexture(69076))
+	local before=m.bw:BarTimeLeft(label)
+	BigWigsLoader.CTimerAfter(1.5,function()
+		checking=false
+		local after=m.bw:BarTimeLeft(label)
+		BigWigs:SendMessage("BigWigs_StopBar",m.bw,label)
+		local ok=before>0 and after>0 and after<before and m.bw:BarTimeLeft(label)==0
+		local result=ok and "|cff30e08dOK|r" or "|cffff4444FAIL|r"
+		local template=ru and "%s • пакетов %d • модулей %d • таймеров %d • полоса %.1f → %.1f"
+			or "%s • packs %d • modules %d • timers %d • bar %.1f → %.1f"
+		BigWigs:Print(template:format(result,#R.AddOns,#R.list,count,before,after))
+		self.lastCheck=ok
+	end)
+end
 local function slash(input)
-	if input=="test" then test()
+	if input=="check" then opts:Check()
+	elseif input=="test" then test()
 	elseif input=="move" then move()
 	elseif input=="stop" then BigWigs:SendMessage("BigWigs_StopBars",opts)
 	elseif input=="status" then BigWigs:Print(("sirus-reborn • %d / %d • %s"):format(#R.AddOns,#R.list,R.zone or "?"))
