@@ -48,6 +48,7 @@ for name in ("UIParent GameFontHighlightSmallOutline GameFontNormal GameFontNorm
 WorldMapFrame:Hide()
 function fire(event,...) for i=1,#frames do local f=frames[i] if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f,event,...) end end end
 now=100
+function time() return math.floor(now) end
 function advance(t)
 	now=now+t
 	for i=1,#frames do
@@ -120,6 +121,8 @@ function GetSpecialization() return 1 end
 function GetInventorySlotInfo() return 10 end GetInventoryItemLink=noop function GetNumSpellTabs() return 0 end GetSpellTabInfo=noop GetSpellBookItemName=noop GetSpellBookItemInfo=noop UnitCanAttack=no UnitCanAssist=yes IsSpellInRange=noop CheckInteractDistance=no
 methods.RegisterCustomEvent=methods.RegisterEvent methods.UnregisterCustomEvent=methods.UnregisterEvent
 HasPetSpells=noop
+function SendAddonMessage(...) sent={...} end
+ClearOverrideBindings=noop SetOverrideBindingClick=noop
 function methods:Play() self.playing=true end
 function methods:Stop() self.playing=false end
 methods.Pause=methods.Stop

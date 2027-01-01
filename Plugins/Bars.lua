@@ -2805,6 +2805,7 @@ do
 		updateProfile()
 		candy.RegisterCallback(self, "LibCandyBar_Stop", barStopped)
 
+		self:RegisterMessage("BigWigs_PluginComm")
 		self:RegisterMessage("BigWigs_StartBar")
 		self:RegisterMessage("BigWigs_PauseBar", "PauseBar")
 		self:RegisterMessage("BigWigs_ResumeBar", "ResumeBar")
@@ -3461,3 +3462,114 @@ function plugin:SetBarExpiring(bar, freshBar)
 	end
 	bar:Set("bigwigs:emphasized", true)
 end
+
+-- Custom Bars (BigWigs 434, Sirus transport)
+--
+
+local function ConvertTimeStringToSeconds(input)
+	if type(input) == "nil" then return end
+	if tonumber(input) then return tonumber(input) end
+	if type(input) == "string" then
+		input = input:match("^%s*(.-)%s*$")
+		if input:find(":") then
+			local _, _, m, s = input:find("^(%d+):(%d+)$")
+			if not tonumber(m) or not tonumber(s) then return end
+			return (tonumber(m) * 60) + tonumber(s)
+		elseif input:find("^%d+mi?n?$") then
+			local _, _, t = input:find("^(%d+)mi?n?$")
+			return tonumber(t) * 60
+		end
+	end
+end
+
+local ReplaceIconWithTexture
+do
+	local markerIcons = {
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t",
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_2:0|t",
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_3:0|t",
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_4:0|t",
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_5:0|t",
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_6:0|t",
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_7:0|t",
+		"|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:0|t",
+	}
+
+	function ReplaceIconWithTexture(msg)
+		local id = tonumber(msg)
+		if id and id >= 1 and id <= 8 then
+			return markerIcons[id]
+		end
+	end
+end
+
+local startCustomBar
+do
+	local timers
+	function startCustomBar(bar, nick, localOnly, isDBM)
+		if not timers then timers = {} end
+
+		local seconds, barText
+		if localOnly then
+			seconds, barText, nick = bar, localOnly, L.localTimer
+		else
+			seconds, barText = bar:match("(%S+) (.*)")
+			seconds = ConvertTimeStringToSeconds(seconds)
+			if type(seconds) ~= "number" or type(barText) ~= "string" or seconds < 0 then
+				return
+			end
+		end
+
+		local id = "bwcb" .. nick .. barText
+		if timers[id] then
+			plugin:CancelTimer(timers[id])
+			timers[id] = nil
+		end
+
+		barText = barText:gsub("{[Rr][Tt](%d)}", ReplaceIconWithTexture)
+		if not localOnly and nick ~= UnitName("player") then
+			BigWigs:Print(L.customBarStarted:format(barText, isDBM and "DBM" or "BigWigs", nick))
+		end
+		nick = nick:gsub("%-.+", "*") -- Remove server name
+		if seconds == 0 then
+			plugin:SendMessage("BigWigs_StopBar", plugin, nick..": "..barText)
+		else
+			timers[id] = plugin:ScheduleTimer(function()
+				timers[id] = nil
+				plugin:SendMessage("BigWigs_Message", plugin, false, L.timerFinished:format(nick, barText), "yellow", "Interface\\Icons\\INV_Misc_PocketWatch_01")
+			end, seconds)
+			local text = nick..": "..barText
+			plugin:SendMessage("BigWigs_StartBar", plugin, id, text, seconds, "Interface\\Icons\\INV_Misc_PocketWatch_01")
+			plugin:SendMessage("BigWigs_Timer", plugin, id, 9, 9, text, 0, "Interface\\Icons\\INV_Misc_PocketWatch_01", false, true)
+		end
+	end
+end
+
+function plugin:BigWigs_PluginComm(_, msg, value, sender)
+	if msg == "CBar" then startCustomBar(value, sender) end
+end
+
+function plugin:SendCustomBarToGroup(message, duration)
+	if not self:IsEnabled() then BigWigs:Enable() end
+	BigWigsLoader.SendGroupTimer("CBar", duration, message)
+end
+
+local function command(localOnly)
+	return function(input)
+		local seconds, label = input:match("^%s*(%S+)%s+(.+)$")
+		if not label or not label:find("%S") then
+			BigWigs:Print((L.wrongCustomBarFormat:gsub("/raidbar", localOnly and "/localbar" or "/raidbar")))
+			return
+		end
+		seconds = ConvertTimeStringToSeconds(seconds)
+		if not seconds or seconds < 0 or seconds > 86400 or seconds ~= math.floor(seconds) then
+			BigWigs:Print(L.wrongTime)
+			return
+		end
+		if not plugin:IsEnabled() then BigWigs:Enable() end
+		if localOnly then startCustomBar(seconds, nil, label)
+		else plugin:SendCustomBarToGroup(label, seconds) end
+	end
+end
+BigWigsAPI.RegisterSlashCommand("/raidbar", command(false))
+BigWigsAPI.RegisterSlashCommand("/localbar", command(true))

@@ -52,6 +52,7 @@ def run(locale, little=True, faction="Alliance"):
     if not little:
         lua.execute('assert(#R.AddOns==26 and R.mods.LordMarrowgar and not R.mods.Loken); SlashCmdList.bw("test"); SlashCmdList.bw("stop")')
         return
+    load(tests/'commands.lua')
     load(tests/'scenarios.lua')
     load(tests/'exercise.lua')
 if __name__=="__main__":

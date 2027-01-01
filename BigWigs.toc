@@ -33,6 +33,9 @@ Plugins\Flash.lua
 Plugins\Countdown.lua
 Plugins\RaidIcon.lua
 Plugins\Proximity.lua
+Plugins\GroupTimers.lua
+Plugins\Pull.lua
+Plugins\Break.lua
 Sirus\Module.lua
 Sirus\Roles.lua
 Sirus\Localization.lua
