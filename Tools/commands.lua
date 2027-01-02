@@ -7,12 +7,25 @@ assert(#playedSounds==6)
 SlashCmdList.bw("test")
 SlashCmdList.bw("stop")
 assert(#playedSounds==7)
+advance(6)
+assert(#playedSounds==7)
 BigWigsLoader.db.profile.sound=false
 SlashCmdList.bw("test")
 advance(6)
 assert(#playedSounds==7)
 BigWigsLoader.db.profile.sound=true
 SlashCmdList.bw("stop")
+do
+	local wipeDB=BigWigs:GetPlugin("Wipe").db.profile
+	assert(wipeDB.wipeSound=="None")
+	wipeDB.wipeSound="BigWigs: Alert"
+	wipe(playedSounds)
+	BigWigs:SendMessage("BigWigs_OnBossWipe",R.mods.Loken.bw,true)
+	assert(#playedSounds==0)
+	BigWigs:SendMessage("BigWigs_OnBossWipe",R.mods.Loken.bw)
+	assert(#playedSounds==1 and playedSounds[1][1]:find("Alert.ogg",1,true))
+	wipeDB.wipeSound="None"
+end
 local owners = {}
 BigWigsLoader.RegisterMessage(owners, "BigWigs_StartBar", function(_, owner)
 	owners[owner.moduleName] = owner

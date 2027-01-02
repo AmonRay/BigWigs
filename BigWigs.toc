@@ -36,6 +36,8 @@ Plugins\Proximity.lua
 Plugins\GroupTimers.lua
 Plugins\Pull.lua
 Plugins\Break.lua
+Plugins\Victory.lua
+Plugins\Wipe.lua
 Sirus\Module.lua
 Sirus\Roles.lua
 Sirus\Localization.lua

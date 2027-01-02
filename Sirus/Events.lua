@@ -63,8 +63,12 @@ function R:EndCombat(m,wipeFight,cleanup)
 	m:UnregisterShortTermEvents()
 	m:Stop()
 	invoke(m,"OnCombatEnd",not not wipeFight,cleanup)
-	if wipeFight then m.bw:SendMessage("BigWigs_OnBossWipe",m.bw)
-	else m.bw:SendMessage("BigWigs_OnBossWin",m.bw) end
+	if wipeFight then
+		m.bw:SendMessage("BigWigs_OnBossWipe",m.bw,cleanup)
+	else
+		m.bw:SendMessage("BigWigs_OnBossWin",m.bw)
+		m.bw:SendMessage("BigWigs_VictorySound",m.bw)
+	end
 	m.bw:Disable()
 	if not next(active) then self.RangeCheck:Hide() end
 end

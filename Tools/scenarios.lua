@@ -53,7 +53,9 @@ do
 	fire("CHAT_MSG_MONSTER_SAY",misc.Pull2)
 	advance(0.2)
 	assert(math.abs(snow.timers[1]:GetRemaining()-30)<0.001)
+	wipe(playedSounds)
 	fire("CHAT_MSG_BG_SYSTEM_NEUTRAL",misc.End)
+	assert(#playedSounds==1 and playedSounds[1][1]:find("Victory.ogg",1,true))
 	assert(snow.timers[1]:GetRemaining()==0)
 	GetWorldStateUIInfo=old
 	enter("Capital",0,0,"none",0,nil)
