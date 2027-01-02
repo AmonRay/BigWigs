@@ -23,6 +23,10 @@ local function notice(m,kind,spell,color,icon,default,special,detail)
 	if type(option)~="string" then option=tostring(option) end
 	m.Options[option] = default~=false
 	if kind~="yell" and kind~="sound" then
+		if type(spell)=="number" and spell>0 and not stage and not custom then
+			m.optionSpells=m.optionSpells or {}
+			m.optionSpells[option]=spell
+		end
 		m:Option(option,pattern:gsub("%%[%d%$%.]*[sdf]","…"),default,special and "EMPHASIZE" or nil)
 	end
 	return setmetatable({mod=m,key=option,pattern=pattern,kind=kind,special=special,spellId=spell,

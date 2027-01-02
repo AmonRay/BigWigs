@@ -20,14 +20,16 @@ local function test()
 	BigWigs:SendMessage("BigWigs_StopBars",opts)
 	BigWigs:SendMessage("BigWigs_Message",m.bw,false,m.bw.displayName,"yellow")
 	for _,t in ipairs(m.timers) do
-		if t.kind=="cast" or t.kind=="active" then
-			BigWigs:SendMessage("BigWigs_StartBar",opts,t.key,R.format(t.pattern),t.timer,BigWigsLoader.GetSpellTexture(t.spellId))
+		if t.kind=="cast" or t.kind=="active" or t.kind=="cd" then
+			BigWigs:SendMessage("BigWigs_StartBar",opts,t.key,(t.spellId and BigWigsLoader.GetSpellName(t.spellId) or R.format(t.pattern)).." · "..t.timer.."s",t.timer,BigWigsLoader.GetSpellTexture(t.spellId))
 		end
 	end
 end
 opts.name="BigWigs_Preview"
+local panels={}
 local function encounter(m)
 	local panel=group(m.bw.displayName)
+	panels[m]=panel
 	local function toggle(key, name, order)
 		local t={type="toggle",name=name,order=order,width="full"}
 		function t.get() return m.bw.db.profile.toggles[key]~=0 end
@@ -80,8 +82,6 @@ end
 function opts:Build()
 	local root=group("BigWigs • sirus-reborn")
 	local main=group("Sirus Reborn",0)
-	main.args.test={type="execute",name=ru and "Проверить полосы" or "Test bars",func=test,order=1}
-	main.args.anchors={type="execute",name=ru and "Переместить блоки" or "Toggle anchors",func=move,order=2}
 	main.args.mark={type="toggle",width="full",order=3,
 		name=ru and "Расставлять рейдовые метки" or "Assign raid markers",
 		desc=ru and "Только для лидера и помощников. Выбор способностей доступен в настройках босса." or "Requires leader or assistant. Choose abilities in each encounter.",
@@ -95,7 +95,6 @@ function opts:Build()
 			get=function() return not not BigWigsLoader.db.profile[key] end,
 			set=function(_,v) BigWigsLoader.db.profile[key]=v end}
 	end
-	main.args.legend={type="description",order=4,name=ru and "В списках боссов таймеры выделены голубым. Белым показаны предупреждения." or "Timers appear in blue and warnings in white."}
 	root.args.main=main
 	for name,pair in pairs(BigWigs:GetPluginOptions()) do
 		if pair[1] then root.args[name]=pair[1] end
@@ -123,17 +122,256 @@ function opts:Build()
 	root.args.profiles=LibStub("AceDBOptions-3.0"):GetOptionsTable(BigWigsLoader.db)
 	root.args.profiles.order=20
 	self.config=root
-	registry:RegisterOptionsTable("BigWigs",root)
+	local general=group("BigWigs")
+	for key,node in pairs(root.args) do
+		if key~="raids" and key~="party" then general.args[key]=node end
+	end
+	registry:RegisterOptionsTable("BigWigs",general)
 end
-function opts:IsOpen() return dialog.OpenFrames.BigWigs~=nil end
+
+-- BigWigs 434 Options/Options.lua. Reborn's DBM packs supply the zone tree
+-- and option keys in place of load-on-demand encounter addons.
+local AceGUI=LibStub("AceGUI-3.0")
+local L=BigWigsAPI:GetLocale("BigWigs")
+local configFrame,lastTabSelected
+local selected,expanded={},{}
+local tiers={
+	AQ20=1,AQ40=1,BWL=1,MC=1,ZG=1,Azeroth=1,
+	BlackTemple=2,Gruul=2,Hyjal=2,Karazhan=2,Magtheridon=2,Outland=2,
+	Serpentshrine=2,Sunwell=2,TheEye=2,ZulAman=2,
+	["Party-Classic"]=1,["Party-BC"]=2,["Party-WotLK"]=3,
+	SirusKeys=4,TolGarodePrison=4,WorldBoss=4,WorldEvents=4,
+}
+local function zones(party)
+	local tree,lookup={},{}
+	for i,title in ipairs({ru and "Классика" or "Classic","Burning Crusade","Wrath of the Lich King","Sirus"}) do
+		tree[i]={value="t"..i,text=title,children={}}
+	end
+	for i,p in ipairs(R.AddOns) do
+		if (p.kind~="RAID")==party then
+			local key=p.modId:sub(5)
+			for _,m in ipairs(p.modules) do
+				if panels[m] then
+					local tab=(p.kind=="PARTY" or key=="ChamberOfAspects") and m.tab
+					local tier=key=="ChamberOfAspects" and tab==3 and 4 or tiers[key] or 3
+					local id=i.."-"..(tab or 0)
+					if not lookup[id] then
+						local title=tab and p.subTabs[tab] or p.name
+						if key=="SirusKeys" then title=title.." +" end
+						local list=tree[tier].children
+						list[#list+1]={text=title,value=id}
+						lookup[id]={}
+					end
+					table.insert(lookup[id],m)
+				end
+			end
+		end
+	end
+	for i=#tree,1,-1 do
+		if #tree[i].children==0 then table.remove(tree,i)
+		else table.sort(tree[i].children,function(a,b) return a.text<b.text end) end
+	end
+	return tree,lookup
+end
+
+local function abilities(m)
+	local rows,byKey={},{}
+	local function add(id,key,opt)
+		local groupKey=id or key
+		local row=byKey[groupKey]
+		if not row then
+			row={id=id,name=id and BigWigsLoader.GetSpellName(id) or opt.name,entries={}}
+			rows[#rows+1]=row
+			byKey[groupKey]=row
+		end
+		table.insert(row.entries,opt)
+	end
+	local args=panels[m].args
+	for i,entry in ipairs(m.keys) do
+		local key=entry[1]
+		local id=m.optionSpells and m.optionSpells[key]
+		local idx=tonumber(key:match("^timer_(%d+)$"))
+		local timer=idx and m.timers[idx]
+		if timer and timer.kind~="stage" then id=timer.spellId end
+		add(type(id)=="number" and id>0 and id or nil,key,args["entry"..i])
+	end
+	for key,opt in pairs(args) do
+		if key:match("^sirus_") or key=="preview" then add(nil,key,opt) end
+	end
+	return rows
+end
+
+local function showToggleOptions(scroll,m)
+	scroll:ReleaseChildren()
+	scroll:PauseLayout()
+	for _,row in ipairs(abilities(m)) do
+		local first=row.entries[1]
+		if first.type=="execute" then
+			local btn=AceGUI:Create("Button")
+			btn:SetText(first.name)
+			btn:SetFullWidth(true)
+			btn:SetDisabled(first.disabled())
+			btn:SetCallback("OnClick",first.func)
+			scroll:AddChild(btn)
+		else
+			local check=AceGUI:Create("CheckBox")
+			check:SetLabel("|cffffd100"..row.name.."|r")
+			check:SetRelativeWidth(0.82)
+			local desc=row.id and BigWigsLoader.GetSpellDescription(row.id)
+			if row.id then check:SetImage(BigWigsLoader.GetSpellTexture(row.id),0.07,0.93,0.07,0.93) end
+			if not desc or desc=="" then desc=first.desc or first.name end
+			check:SetDescription(desc)
+			local function refresh()
+				local count=0
+				for _,opt in ipairs(row.entries) do if opt.get() then count=count+1 end end
+				check:SetTriState(count>0 and count<#row.entries)
+				if count>0 and count<#row.entries then check:SetValue(nil) else check:SetValue(count>0) end
+			end
+			refresh()
+			check:SetDisabled(first.disabled and first.disabled() or false)
+			local details={}
+			check:SetCallback("OnValueChanged",function(_,_,v)
+				for i,opt in ipairs(row.entries) do
+					opt.set(nil,v==true)
+					if details[i] then details[i]:SetValue(opt.get()) end
+				end
+				refresh()
+			end)
+			scroll:AddChild(check)
+			local more=AceGUI:Create("Button")
+			more:SetText(expanded[row.entries[1]] and "<<" or ">>")
+			more:SetRelativeWidth(0.17)
+			more:SetCallback("OnClick",function()
+				expanded[first]=not expanded[first]
+				showToggleOptions(scroll,m)
+			end)
+			scroll:AddChild(more)
+			if expanded[first] then
+				if row.id then
+					local label=AceGUI:Create("Label")
+					label:SetText("    "..L.optionsKey:format(row.id))
+					label:SetFullWidth(true)
+					scroll:AddChild(label)
+				end
+				for i,opt in ipairs(row.entries) do
+					local child=AceGUI:Create("CheckBox")
+					child:SetLabel("    "..opt.name)
+					child:SetFullWidth(true)
+					child:SetValue(opt.get())
+					child:SetDisabled(opt.disabled and opt.disabled() or false)
+					child:SetCallback("OnValueChanged",function(_,_,v) opt.set(nil,v) refresh() end)
+					scroll:AddChild(child)
+					details[i]=child
+				end
+			end
+		end
+	end
+	scroll:ResumeLayout()
+	scroll:DoLayout()
+end
+
+local function onTabGroupSelected(widget,_,value)
+	widget:ReleaseChildren()
+	lastTabSelected=value
+	if value=="options" then
+		local container=AceGUI:Create("SimpleGroup")
+		container:SetFullHeight(true)
+		container:SetFullWidth(true)
+		widget:AddChild(container)
+		dialog:Open("BigWigs",container)
+		return
+	end
+	local tree,lookup=zones(value=="littlewigs")
+	if not tree[1] then return end
+	local group=AceGUI:Create("TreeGroup")
+	group:SetLayout("Flow")
+	group:SetFullWidth(true)
+	group:SetFullHeight(true)
+	group:SetTreeWidth(210,true)
+	group:SetTree(tree)
+	widget:AddChild(group)
+	local function selectZone(self,_,path)
+		local list=lookup[path:match("[^\001]+$")]
+		if not list then return end
+		self:ReleaseChildren()
+		local head=AceGUI:Create("Heading")
+		head:SetText(L.selectEncounter)
+		head:SetRelativeWidth(0.45)
+		self:AddChild(head)
+		local dropdown=AceGUI:Create("Dropdown")
+		dropdown:SetRelativeWidth(0.54)
+		local names,order={},{}
+		for i,m in ipairs(list) do names[i]=m.bw.displayName order[i]=i end
+		dropdown:SetList(names,order)
+		self:AddChild(dropdown)
+		local scroll=AceGUI:Create("ScrollFrame")
+		scroll:SetLayout("Flow")
+		scroll:SetFullWidth(true)
+		scroll:SetFullHeight(true)
+		self:AddChild(scroll)
+		local function choose(_,_,i)
+			selected[value]={path,i}
+			dropdown:SetValue(i)
+			scroll:SetScroll(0)
+			showToggleOptions(scroll,list[i])
+		end
+		dropdown:SetCallback("OnValueChanged",choose)
+		local old=selected[value]
+		choose(nil,nil,old and old[1]==path and old[2] or 1)
+	end
+	group:SetCallback("OnGroupSelected",selectZone)
+	local old=selected[value]
+	group:SelectByValue(old and old[1] or tree[1].value.."\001"..tree[1].children[1].value)
+end
+
+function opts:IsOpen() return configFrame~=nil end
 function opts:Close()
-	BigWigs:SendMessage("BigWigs_StopConfigureMode")
-	anchors=false
-	dialog:Close("BigWigs")
+	if configFrame then configFrame:Hide() end
 end
 function opts:Open()
+	if configFrame then return end
 	if not self.config then self:Build() end
-	dialog:Open("BigWigs")
+	local bw=AceGUI:Create("Frame")
+	configFrame=bw
+	bw:SetTitle("BigWigs")
+	bw:SetStatusText(" BigWigs 434  •  sirus-reborn")
+	bw:SetWidth(858)
+	bw:SetHeight(660)
+	bw:EnableResize(false)
+	bw:SetLayout("Flow")
+	bw:SetCallback("OnClose",function(widget)
+		configFrame=nil
+		self.tabs=nil
+		if anchors then move() end
+		BigWigs:SendMessage("BigWigs_CloseGUI")
+		AceGUI:Release(widget)
+	end)
+	local intro=AceGUI:Create("Label")
+	intro:SetFullWidth(true)
+	intro:SetText(L.introduction)
+	bw:AddChild(intro)
+	local function button(text,fn)
+		local btn=AceGUI:Create("Button")
+		btn:SetRelativeWidth(0.5)
+		btn:SetText(text)
+		btn:SetCallback("OnClick",fn)
+		bw:AddChild(btn)
+	end
+	button(ru and "Задать положение индикаторов оповещений" or "Toggle anchors",move)
+	button(L.testBarsBtn,test)
+	local tabs=AceGUI:Create("TabGroup")
+	tabs:SetLayout("Flow")
+	tabs:SetFullWidth(true)
+	tabs:SetFullHeight(true)
+	local items={{text=L.options,value="options"},{text=L.raidBosses,value="bigwigs"}}
+	if self.config.args.party then items[3]={text=L.dungeonBosses,value="littlewigs"} end
+	tabs:SetTabs(items)
+	tabs:SetCallback("OnGroupSelected",onTabGroupSelected)
+	self.tabs=tabs
+	bw:AddChild(tabs)
+	tabs:SelectTab(lastTabSelected or "options")
+	bw:Show()
+	BigWigs:SendMessage("BigWigs_OpenGUI")
 end
 -- Exercise the installed MoP frame, animation driver and AceTimer together.
 -- Keep the diagnostic bar distinct from active encounter and preview bars.

@@ -37,6 +37,9 @@ local normalAnchor, expiringAnchor = nil, nil
 local rearrangeBars, getBar, UpdateAllIndicatorPoints
 local inConfigureMode = false
 local backdropTbl = {}
+if not LibSharedMedia:IsValid(BORDER,"Solid") then
+	LibSharedMedia:Register(BORDER,"Solid",[[Interface\Buttons\WHITE8X8]])
+end
 
 local minBarWidth, minBarHeight, maxBarWidth, maxBarHeight = 120, 10, 550, 100
 
@@ -77,20 +80,20 @@ local activeFrameNormal, activeFrameExp = nil, nil
 do
 	plugin.defaultDB = {
 		fontName = plugin:GetDefaultFont(),
-		fontSize = 10,
-		fontSizeEmph = 13,
+		fontSize = 13,
+		fontSizeEmph = 15,
 		texture = "BantoBar",
 		monochrome = false,
 		slugRendering = false,
-		outline = "NONE",
+		outline = "OUTLINE",
 		growup = false,
 		text = true,
 		time = true,
 		alignText = "LEFT",
 		alignTime = "RIGHT",
-		textOffsetX = 0,
+		textOffsetX = 3,
 		textOffsetY = 0,
-		timeOffsetX = 0,
+		timeOffsetX = -3,
 		timeOffsetY = 0,
 		timeDecimals = 10,
 		icon = true,
@@ -103,25 +106,25 @@ do
 		iconKeepAspectRatio = true,
 		fill = false,
 		barStyle = "Default",
-		borderName = "None",
+		borderName = "Solid",
 		borderColor = {0, 0, 0, 1},
-		borderOffset = 0,
+		borderOffset = 1,
 		borderSize = 1,
-		backgroundName = "None",
-		backgroundColor = {0, 0, 0, 1},
+		backgroundName = "Solid",
+		backgroundColor = {0.045, 0.055, 0.08, 0.92},
 		emphasize = true,
 		emphasizeMove = true,
 		emphasizeGrowup = false,
 		emphasizeRestart = true,
 		emphasizeTime = 11,
-		spacing = 1,
+		spacing = 4,
 		visibleBarLimit = 100,
 		visibleBarLimitEmph = 100,
-		normalWidth = 180,
-		normalHeight = 18,
+		normalWidth = 245,
+		normalHeight = 23,
 		normalBarHeightOffset = 0,
-		expWidth = 260,
-		expHeight = 22,
+		expWidth = 310,
+		expHeight = 27,
 		expBarHeightOffset = 0,
 		spellIndicators = 1023, -- Constants.EncounterTimelineIconMasks.EncounterTimelineAllIcons = 1023
 		spellIndicatorsSize = 4,
@@ -719,7 +722,7 @@ do
 			bar.candyBarLabel:ClearText()
 			bar.candyBarLabel:ClearAllPoints()
 			bar.candyBarLabel:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.textOffsetX, -barHeightOffset / 2 + db.textOffsetY)
-			bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", -2 + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
+			bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", (db.time and db.alignTime=="RIGHT" and -53 or -2) + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
 			bar:SetLabel(labelText)
 			bar.candyBarDuration:ClearAllPoints()
 			bar.candyBarDuration:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.timeOffsetX, -barHeightOffset / 2 + db.timeOffsetY)
@@ -859,7 +862,7 @@ do
 			bar.candyBarLabel:ClearText()
 			bar.candyBarLabel:ClearAllPoints()
 			bar.candyBarLabel:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.textOffsetX, -barHeightOffset / 2 + db.textOffsetY)
-			bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", -2 + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
+			bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", (db.time and db.alignTime=="RIGHT" and -53 or -2) + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
 			bar:SetLabel(labelText)
 			bar.candyBarDuration:ClearAllPoints()
 			bar.candyBarDuration:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.timeOffsetX, -barHeightOffset / 2 + db.timeOffsetY)
@@ -3246,7 +3249,7 @@ do
 			if db.textOffsetX ~= 0 or db.textOffsetY ~= 0 or barHeightOffset ~= 0 then
 				bar.candyBarLabel:ClearAllPoints()
 				bar.candyBarLabel:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.textOffsetX, -barHeightOffset / 2 + db.textOffsetY)
-				bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", -2 + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
+				bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", (db.time and db.alignTime=="RIGHT" and -53 or -2) + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
 			end
 			if db.timeOffsetX ~= 0 or db.timeOffsetY ~= 0 or barHeightOffset ~= 0 then
 				bar.candyBarDuration:ClearAllPoints()
@@ -3402,7 +3405,7 @@ function plugin:SetBarExpiring(bar, freshBar)
 	if not freshBar or db.textOffsetX ~= 0 or db.textOffsetY ~= 0 or barHeightOffset ~= 0 then
 		bar.candyBarLabel:ClearAllPoints()
 		bar.candyBarLabel:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.textOffsetX, -barHeightOffset / 2 + db.textOffsetY)
-		bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", -2 + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
+		bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", (db.time and db.alignTime=="RIGHT" and -53 or -2) + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
 	end
 	if not freshBar or db.timeOffsetX ~= 0 or db.timeOffsetY ~= 0 or barHeightOffset ~= 0 then
 		bar.candyBarDuration:ClearAllPoints()

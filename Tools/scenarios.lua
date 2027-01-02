@@ -148,9 +148,21 @@ local tableFunc=LibStub("AceConfigRegistry-3.0"):GetOptionsTable("BigWigs")
 assert(tableFunc("dialog","AceConfigDialog-3.0"))
 SlashCmdList.bw("")
 assert(BigWigsOptions:IsOpen())
+BigWigsOptions.tabs:SelectTab("bigwigs")
+local tree=BigWigsOptions.tabs.children[1]
+assert(tree.type=="TreeGroup" and tree.children[3], "raid view missing")
+local rows=tree.children[3].children
+assert(rows[1] and rows[2], "empty encounter")
+local count=#rows
+rows[2]:Fire("OnClick")
+assert(#tree.children[3].children>count,"detail missing")
+BigWigsOptions.tabs:SelectTab("littlewigs")
+assert(BigWigsOptions.tabs.children[1].children[3].children[1])
+BigWigsOptions.tabs:SelectTab("options")
 SlashCmdList.lw("")
 advance(0.1)
 assert(not BigWigsOptions:IsOpen())
+assert(not reported, "AceGUI reported an error")
 for id,duration in pairs({Kal=60,LichKing=35}) do
 	local m=assert(R.mods[id])
 	assert(m.targetDuration==duration)

@@ -35,9 +35,12 @@ function methods:GetNumPoints() return 1 end
 function methods:IsObjectType() return true end
 function methods:IsPlaying() return false end
 for name in ("SetFrameLevel SetFrameStrata SetWidth SetHeight SetSize SetPoint SetAllPoints SetTextColor SetTexture SetFont SetScale SetParent SetStatusBarTexture SetMinMaxValues SetValue SetStatusBarColor SetShadowColor SetShadowOffset SetJustifyH SetJustifyV SetWordWrap SetMaxLines SetTexCoord SetVertexColor SetAlpha SetBlendMode SetBackdrop SetBackdropColor SetBackdropBorderColor ClearAllPoints SetClampedToScreen SetMovable SetResizable SetMinResize SetMaxResize SetNormalTexture SetPushedTexture SetHighlightTexture SetNormalFontObject SetHighlightFontObject SetHitRectInsets SetDuration SetLooping SetEndDelay SetStartDelay SetChange SetOrder SetFontObject SetDrawLayer SetSpacing RegisterForClicks RegisterForDrag EnableMouse EnableMouseWheel RegisterUnitEvent Play Stop HookScript SetFormattedText SetFontHeight SetNonSpaceWrap SetToplevel SetID SetAttribute SetOwner"):gmatch("%S+") do methods[name]=noop end
-function CreateFrame(kind,name,parent)
+function CreateFrame(kind,name,parent,template)
 	local f=setmetatable({name=name,kind=kind,scripts={},events={},parent=parent,shown=true},mt)
 	if name then _G[name]=f end
+	if name and template=="UIDropDownMenuTemplate" then
+		for _,suffix in ipairs({"Left","Middle","Right","Button","Text"}) do CreateFrame("Frame",name..suffix,f) end
+	end
 	frames[#frames+1]=f
 	return f
 end
@@ -58,7 +61,7 @@ function advance(t)
 	end
 end
 function GetTime() return now end
-function geterrorhandler() return function(e) error(e,2) end end
+function geterrorhandler() return function(e) if not reported then reported={} end if not reported[e] then print("UIError:",e) reported[e]=true end error(e,2) end end
 function securecallfunction(f,...) return f(...) end
 function GetBuildInfo() return "5.4.8","18414","",50400 end
 function GetLocale() return locale end
@@ -115,7 +118,7 @@ function UnitDetailedThreatSituation() return false,0,0,0,0 end
 for k in ("SetValueStep SetObeyStepOnDrag SetScrollChild SetVerticalScroll SetHorizontalScroll SetScrollOffset SetClipsChildren SetNormalAtlas SetPushedAtlas SetDisabledTexture SetDisabledFontObject SetHighlightFontObject Enable Disable SetOrientation SetThumbTexture SetThumbTexture SetAutoFocus SetTextInsets SetMaxLetters SetMultiLine SetNumeric SetCursorPosition ClearFocus SetFocus SetIndentedWordWrap SetButtonState UnlockHighlight LockHighlight StartMoving StopMovingOrSizing SetBlendMode SetHyperlinksEnabled SetColorTexture SetFontObject SetScrollChild SetJustifyH EnableKeyboard Raise SetResizable SetUserPlaced SetClampRectInsets SetID SetResizeBounds SetScrollStep"):gmatch("%S+") do methods[k]=noop end
 function methods:GetValue() return 0 end methods.GetMinMaxValues=function() return 0,1 end methods.GetVerticalScroll=methods.GetValue methods.GetHorizontalScroll=methods.GetValue methods.GetVerticalScrollRange=methods.GetValue methods.GetHorizontalScrollRange=methods.GetValue methods.IsEnabled=yes methods.GetID=methods.GetValue
 FONT_COLOR_CODE_CLOSE="|r" NORMAL_FONT_COLOR_CODE="|cffffffff" HIGHLIGHT_FONT_COLOR_CODE=NORMAL_FONT_COLOR_CODE RED_FONT_COLOR_CODE=NORMAL_FONT_COLOR_CODE GREEN_FONT_COLOR_CODE=NORMAL_FONT_COLOR_CODE
-function string:split(sep) return strsplit(sep,self) end
+function string:split(s) return strsplit(self,s) end
 function GetSpecializationInfo() return 62 end
 function GetSpecialization() return 1 end
 function GetInventorySlotInfo() return 10 end GetInventoryItemLink=noop function GetNumSpellTabs() return 0 end GetSpellTabInfo=noop GetSpellBookItemName=noop GetSpellBookItemInfo=noop UnitCanAttack=no UnitCanAssist=yes IsSpellInRange=noop CheckInteractDistance=no
@@ -127,3 +130,12 @@ function methods:Play() self.playing=true end
 function methods:Stop() self.playing=false end
 methods.Pause=methods.Stop
 function methods:IsPlaying() return self.playing end
+function methods:GetTexture() return self.texture end
+function methods:SetTexture(t) self.texture=t end
+methods.GetFrameStrata=function() return "MEDIUM" end
+methods.SetChecked=noop methods.GetChecked=no methods.SetDisabledFontObject=noop
+methods.SetDrawLayer=noop methods.SetAlpha=noop methods.SetDisabledTexture=noop methods.SetTextInsets=noop
+methods.GetFontString=methods.CreateFontString methods.SetPushedTextOffset=noop methods.SetNormalFontObject=noop methods.GetDisabledTexture=methods.CreateTexture methods.GetCheckedTexture=methods.CreateTexture methods.SetCheckedTexture=noop methods.SetDisabledCheckedTexture=noop methods.SetButtonState=noop methods.SetHighlightFontObject=noop
+methods.SetFontString=noop methods.GetID=function() return 1 end methods.SetTextFontObject=noop methods.LockHighlight=noop methods.UnlockHighlight=noop PanelTemplates_SelectTab=noop PanelTemplates_DeselectTab=noop PanelTemplates_SetNumTabs=noop PanelTemplates_SetTab=noop PanelTemplates_TabResize=noop methods.SetHitRectInsets=noop
+methods.IsOwned=no methods.SetShown=noop methods.GetTextHeight=methods.GetStringHeight methods.GetTextWidth=methods.GetStringWidth methods.SetTexCoord=noop methods.GetRegions=function(self) return self:CreateTexture(),self:CreateTexture(),self:CreateTexture() end
+SetDesaturation=noop methods.GetChildren=function() end methods.GetNumChildren=function() return 0 end
