@@ -96,7 +96,14 @@ function opts:Build()
 			set=function(_,v) BigWigsLoader.db.profile[key]=v end}
 	end
 	root.args.main=main
+	-- Use InnK widgets when available, otherwise keep AceGUI's stock selector.
+	local function widgets(node)
+		if node.itemControl and not LibStub("AceGUI-3.0"):GetWidgetVersion(node.itemControl) then node.itemControl=nil end
+		if node.dialogControl=="BigWigsSharedDropdown" then node.dialogControl=nil end
+		for _,opt in pairs(node.args or {}) do widgets(opt) end
+	end
 	for name,pair in pairs(BigWigs:GetPluginOptions()) do
+		if pair[1] then widgets(pair[1]) end
 		if pair[1] then root.args[name]=pair[1] end
 	end
 	local raids,party=group(ru and "Рейды" or "Raids",10),group("LittleWigs",11)

@@ -148,6 +148,12 @@ local tableFunc=LibStub("AceConfigRegistry-3.0"):GetOptionsTable("BigWigs")
 assert(tableFunc("dialog","AceConfigDialog-3.0"))
 SlashCmdList.bw("")
 assert(BigWigsOptions:IsOpen())
+local settings=BigWigsOptions.tabs.children[1].children[1]
+assert(settings.type=="TreeGroup")
+for _,plugin in ipairs({"Bars","Pull","Messages","Countdown","Colors","Sounds","profiles"}) do
+	settings:SelectByPath(plugin)
+	assert(settings.children[1],plugin)
+end
 BigWigsOptions.tabs:SelectTab("bigwigs")
 local tree=BigWigsOptions.tabs.children[1]
 assert(tree.type=="TreeGroup" and tree.children[3], "raid view missing")
@@ -156,6 +162,15 @@ assert(rows[1] and rows[2], "empty encounter")
 local count=#rows
 rows[2]:Fire("OnClick")
 assert(#tree.children[3].children>count,"detail missing")
+local choice=tree.children[2]
+choice:Fire("OnValueChanged",1)
+assert(tree.children[3].children[1])
+for _,zone in ipairs(tree.tree) do
+	for _,entry in ipairs(zone.children) do
+		tree:SelectByPath(zone.value,entry.value)
+		assert(tree.children[3].children[1])
+	end
+end
 BigWigsOptions.tabs:SelectTab("littlewigs")
 assert(BigWigsOptions.tabs.children[1].children[3].children[1])
 BigWigsOptions.tabs:SelectTab("options")

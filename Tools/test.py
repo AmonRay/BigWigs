@@ -22,7 +22,7 @@ def load_addons(locale, little=True, faction="Alliance", inventory=False):
     load(tests/'client.lua')
     env.faction=faction
     enabled={'LibStub','CallbackHandler-1.0','AceDB-3.0','AceDBOptions-3.0','AceTimer-3.0','LibSharedMedia-3.0',
-             'LibSpellRange-1.0','LibRangeCheck-2.0','LibDataBroker-1.1','LibDBIcon-1.0','LibSink-2.0','AceGUI-3.0','AceConfig-3.0'}
+             'LibSpellRange-1.0','LibRangeCheck-2.0','LibDataBroker-1.1','LibDBIcon-1.0','LibSink-2.0','AceGUI-3.0-SharedMediaWidgets','AceGUI-3.0','AceConfig-3.0'}
     # Use one private namespace for FW init, its timer factory and public API.
     fw=lua.eval('{Pool={}, CLEU={}, UI={}}')
     for f in scripts(lib/'!InnK-Libs.toc'):
