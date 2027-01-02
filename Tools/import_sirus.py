@@ -91,6 +91,8 @@ def pack(name, meta, files):
             continue
         # Keep each file's original varargs, private locals, event callbacks and early returns.
         rows.append('\n-- '+rel+'\ndo\nlocal function loadModule(...)\n')
+        if 'GetWorldStateUIInfo(' in data:
+            rows.append('local GetWorldStateUIInfo = DBM.WorldStateInfo\n')
         rows.append('\n'.join(line.rstrip() for line in data.splitlines()))
         rows.append('\nend\nloadModule(pack.modId, pack.private)\nend\n')
     return ''.join(rows),audit

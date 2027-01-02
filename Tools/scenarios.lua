@@ -28,6 +28,36 @@ local function expect(id,s,t)
 	end
 	error(id.." "..s.." "..t)
 end
+do
+	local snow=R.mods.Snowman
+	local misc=snow.localization.miscStrings
+	local old=GetWorldStateUIInfo
+	function GetWorldStateUIInfo(i)
+		if i==4 then return 1,1,false,locale=="ruRU" and "Текущий уровень: 20" or "Current level: 20" end
+	end
+	enter("Snow event",931,777,"scenario",1,15866)
+	fire("CHAT_MSG_MONSTER_SAY",misc.Pull)
+	advance(0.2)
+	expect("Snowman",311877,30)
+	assert(math.abs(snow.timers[1]:GetRemaining()-30)<0.001)
+	wipe(playedSounds)
+	fire("CHAT_MSG_RAID_BOSS_EMOTE",locale=="ruRU" and "Гигантский снежный ком нацелен на Tester" or "Giant Snowball is targeting Tester")
+	expect("Snowman",311877,60)
+	assert(playedSounds[1][1]:find("Alarm.ogg",1,true))
+	for i=1,60 do advance(1) end
+	assert(#playedSounds==6)
+	for i=2,6 do
+		assert(playedSounds[i][1]:find("\\"..(7-i)..".ogg",1,true) and playedSounds[i][2]=="Master")
+	end
+	function GetWorldStateUIInfo() return 1,1,locale=="ruRU" and "Текущий уровень: 7" or "Current level: 7" end
+	fire("CHAT_MSG_MONSTER_SAY",misc.Pull2)
+	advance(0.2)
+	assert(math.abs(snow.timers[1]:GetRemaining()-30)<0.001)
+	fire("CHAT_MSG_BG_SYSTEM_NEUTRAL",misc.End)
+	assert(snow.timers[1]:GetRemaining()==0)
+	GetWorldStateUIInfo=old
+	enter("Capital",0,0,"none",0,nil)
+end
 assert(R.mods.LordMarrowgar.bw.displayName~="LordMarrowgar")
 assert(BigWigsAPI.GetSpecializationID("Tester")==62)
 local mopSpec,assigned = GetSpecialization,UnitGroupRolesAssigned
@@ -148,6 +178,13 @@ local tableFunc=LibStub("AceConfigRegistry-3.0"):GetOptionsTable("BigWigs")
 assert(tableFunc("dialog","AceConfigDialog-3.0"))
 SlashCmdList.bw("")
 assert(BigWigsOptions:IsOpen())
+-- Reapply styles while both normal and expiring bars are on screen.
+local style=BigWigsOptions.config.args.Bars.args.custom.args.barStyle
+SlashCmdList.bw("test")
+for _,id in ipairs({"MonoUI","ElvUI","TukUI","Beautycase","Default"}) do
+	style.set({"barStyle"},id)
+end
+SlashCmdList.bw("stop")
 local settings=BigWigsOptions.tabs.children[1].children[1]
 assert(settings.type=="TreeGroup")
 for _,plugin in ipairs({"Bars","Pull","Messages","Countdown","Colors","Sounds","profiles"}) do

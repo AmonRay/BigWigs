@@ -124,6 +124,11 @@ function GetSpecialization() return 1 end
 function GetInventorySlotInfo() return 10 end GetInventoryItemLink=noop function GetNumSpellTabs() return 0 end GetSpellTabInfo=noop GetSpellBookItemName=noop GetSpellBookItemInfo=noop UnitCanAttack=no UnitCanAssist=yes IsSpellInRange=noop CheckInteractDistance=no
 methods.RegisterCustomEvent=methods.RegisterEvent methods.UnregisterCustomEvent=methods.UnregisterEvent
 HasPetSpells=noop
+playedSounds={}
+function PlaySoundFile(path,channel)
+	playedSounds[#playedSounds+1]={path,channel}
+	return true
+end
 function SendAddonMessage(...) sent={...} end
 ClearOverrideBindings=noop SetOverrideBindingClick=noop
 function methods:Play() self.playing=true end

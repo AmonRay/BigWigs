@@ -117,6 +117,11 @@ local function inZone(m,zone,kind,area,instance)
 		if instance==734 then return m.tab==3 end
 		return true
 	end
+	-- Seasonal instances can be reported as scenarios. Resolve the specific
+	-- event before the general party/raid filter, using both map conventions.
+	if m.id=="Snowman" then
+		return area==931 or area==932 or index==5
+	end
 	if p.kind=="PARTY" and kind~="party" or p.kind=="RAID" and kind~="raid" then return false end
 	if p.kind=="OTHER" and kind~="party" and kind~="raid" then return false end
 	local index = R:tIndexOf(p.zonesEN,zone) or R:tIndexOf(p.zonesRU,zone)

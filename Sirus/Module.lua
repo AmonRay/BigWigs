@@ -10,6 +10,15 @@ ns.core.Sirus = R
 local M = {}
 M.__index = M
 R.Module = M
+
+-- WorldStateFrame.lua in Reborn inserts a hidden flag before the text.
+-- DBM 3.3.5 reads the text at index 3. Keep the shim local to imports.
+function R.WorldStateInfo(index)
+	if not GetWorldStateUIInfo then return end
+	local kind, state, third, fourth = GetWorldStateUIInfo(index)
+	if type(third)=="string" then return kind,state,third end
+	if type(fourth)=="string" then return kind,state,fourth end
+end
 local function contains(x, ...)
 	for i=1,select("#",...) do if x == select(i,...) then return true end end
 	return false

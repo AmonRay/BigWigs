@@ -243,14 +243,14 @@ do
 	local function styleBar(bar)
 		local bd = bar.candyBarBackdrop
 		if not bd.tukiborder then
-			local tukiborder = CreateFrame("Frame", nil, bd, "BackdropTemplate")
+			local tukiborder = CreateFrame("Frame", nil, bd)
 			tukiborder:SetPoint("TOPLEFT", bd, "TOPLEFT", 1, -1)
 			tukiborder:SetPoint("BOTTOMRIGHT", bd, "BOTTOMRIGHT", -1, 1)
 			tukiborder:SetBackdrop(borderBackdrop)
 			tukiborder:SetBackdropBorderColor(0, 0, 0)
 			bd.tukiborder = tukiborder
 
-			local tukoborder = CreateFrame("Frame", nil, bd, "BackdropTemplate")
+			local tukoborder = CreateFrame("Frame", nil, bd)
 			tukoborder:SetPoint("TOPLEFT", bd, "TOPLEFT", -1, 1)
 			tukoborder:SetPoint("BOTTOMRIGHT", bd, "BOTTOMRIGHT", 1, -1)
 			tukoborder:SetBackdrop(borderBackdrop)
@@ -264,14 +264,14 @@ do
 		local iconBd = bar.candyBarIconFrameBackdrop
 		if iconBd:IsShown() then
 			if not iconBd.tukiborder then
-				local iconTukiborder = CreateFrame("Frame", nil, iconBd, "BackdropTemplate")
+				local iconTukiborder = CreateFrame("Frame", nil, iconBd)
 				iconTukiborder:SetPoint("TOPLEFT", iconBd, "TOPLEFT", 1, -1)
 				iconTukiborder:SetPoint("BOTTOMRIGHT", iconBd, "BOTTOMRIGHT", -1, 1)
 				iconTukiborder:SetBackdrop(borderBackdrop)
 				iconTukiborder:SetBackdropBorderColor(0, 0, 0)
 				iconBd.tukiborder = iconTukiborder
 
-				local iconTukoborder = CreateFrame("Frame", nil, iconBd, "BackdropTemplate")
+				local iconTukoborder = CreateFrame("Frame", nil, iconBd)
 				iconTukoborder:SetPoint("TOPLEFT", iconBd, "TOPLEFT", -1, 1)
 				iconTukoborder:SetPoint("BOTTOMRIGHT", iconBd, "BOTTOMRIGHT", 1, -1)
 				iconTukoborder:SetBackdrop(borderBackdrop)

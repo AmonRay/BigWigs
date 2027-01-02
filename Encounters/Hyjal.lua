@@ -1346,6 +1346,7 @@ end
 -- WaveTimers.lua
 do
 local function loadModule(...)
+local GetWorldStateUIInfo = DBM.WorldStateInfo
 local addon = ...
 local mod = DBM:NewMod("HyjalWaveTimers", addon)
 local L   = mod:GetLocalizedStrings()

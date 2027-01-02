@@ -719,7 +719,7 @@ do
 			-- For SetJustifyH to update, it requires a SetText with different text.
 			-- So we store the value, reset the text, and set it again.
 			local labelText = bar:GetLabel()
-			bar.candyBarLabel:ClearText()
+			bar.candyBarLabel:SetText("")
 			bar.candyBarLabel:ClearAllPoints()
 			bar.candyBarLabel:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.textOffsetX, -barHeightOffset / 2 + db.textOffsetY)
 			bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", (db.time and db.alignTime=="RIGHT" and -53 or -2) + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
@@ -859,7 +859,7 @@ do
 			-- For SetJustifyH to update, it requires a SetText with different text.
 			-- So we store the value, reset the text, and set it again.
 			local labelText = bar:GetLabel()
-			bar.candyBarLabel:ClearText()
+			bar.candyBarLabel:SetText("")
 			bar.candyBarLabel:ClearAllPoints()
 			bar.candyBarLabel:SetPoint("TOPLEFT", bar.candyBarBar, "TOPLEFT", 2 + db.textOffsetX, -barHeightOffset / 2 + db.textOffsetY)
 			bar.candyBarLabel:SetPoint("BOTTOMRIGHT", bar.candyBarBar, "BOTTOMRIGHT", (db.time and db.alignTime=="RIGHT" and -53 or -2) + db.textOffsetX, barHeightOffset / 2 + db.textOffsetY)
