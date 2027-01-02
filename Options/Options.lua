@@ -12,12 +12,20 @@ local function move()
 	anchors=not anchors
 	BigWigs:SendMessage(anchors and "BigWigs_StartConfigureMode" or "BigWigs_StopConfigureMode")
 end
+local function stopPreview()
+	BigWigs:SendMessage("BigWigs_StopBars",opts)
+	BigWigs:SendMessage("BigWigs_StopCountdown",opts,"preview")
+end
 local function test()
 	if InCombatLockdown() then return end
 	local m=R.mods.LordMarrowgar
 	-- Use only DBM-defined durations, with a different owner for previews.
 	if not m or m.inCombat then return end
-	BigWigs:SendMessage("BigWigs_StopBars",opts)
+	stopPreview()
+	if BigWigsLoader.db.profile.sound then
+		BigWigs:SendMessage("BigWigs_Sound",opts,false,"alarm")
+		BigWigs:SendMessage("BigWigs_StartCountdown",opts,nil,"preview",5.5)
+	end
 	BigWigs:SendMessage("BigWigs_Message",m.bw,false,m.bw.displayName,"yellow")
 	for _,t in ipairs(m.timers) do
 		if t.kind=="cast" or t.kind=="active" or t.kind=="cd" then
@@ -418,7 +426,7 @@ local function slash(input)
 	if input=="check" then opts:Check()
 	elseif input=="test" then test()
 	elseif input=="move" then move()
-	elseif input=="stop" then BigWigs:SendMessage("BigWigs_StopBars",opts)
+	elseif input=="stop" then stopPreview()
 	elseif input=="status" then BigWigs:Print(("sirus-reborn • %d / %d • %s"):format(#R.AddOns,#R.list,R.zone or "?"))
 	elseif opts:IsOpen() then opts:Close() else opts:Open() end
 end

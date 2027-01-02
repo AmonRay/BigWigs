@@ -64,9 +64,9 @@ end
 
 -- Countdowns
 addonTbl.API:RegisterCountdown("none", L.none, { false, false, false, false, false })
-addonTbl.API:RegisterCountdown("simple", L.simple_no_voice, {
-	567474, 567474, 567474, 567474, 567474, 567474, 567474, 567474, 567474, 567474 -- sound/interface/ui_battlegroundcountdown_timer.ogg
-})
+local simple = {}
+for i = 1, 10 do simple[i] = [[Sound\Interface\UI_BattlegroundCountdown_Timer.ogg]] end
+addonTbl.API:RegisterCountdown("simple", L.simple_no_voice, simple)
 addonTbl.API:RegisterCountdown("English: Amy", "English: Amy", {
 	"Interface\\AddOns\\BigWigs\\Media\\Sounds\\Amy\\1.ogg",
 	"Interface\\AddOns\\BigWigs\\Media\\Sounds\\Amy\\2.ogg",

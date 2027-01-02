@@ -694,7 +694,7 @@ do
 							local bossCountdownVoice = plugin.db.profile.bossCountdowns[module.name] and plugin.db.profile.bossCountdowns[module.name][key] and plugin.db.profile.bossCountdowns[module.name][key].voice
 							local voice = customVoice or bossCountdownVoice or plugin.db.profile.voice
 							local sound = textCount <= (customAudioStart or textCount) and BigWigsAPI:GetCountdownSound(voice, textCount)
-							if sound then
+							if sound and BigWigsLoader.db.profile.sound then
 								self:PlaySoundFile(sound)
 							end
 						end
